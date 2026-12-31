@@ -1,0 +1,27 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      omega;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 0 -1 0 0 0 0];
+
+// SOLO lo usa la variante DES. omega = sqrt(k) / (0,09^0,25 l), con l = 0,07 x 1 m
+internalField   uniform 0.21;
+
+boundaryField
+{
+    "(abajo|arriba)"
+    {
+        type            omegaWallFunction;
+        value           $internalField;
+    }
+    "(entrada|salida|frente|fondo)"
+    {
+        type            cyclic;
+    }
+}
+
+// ************************************************************************* //

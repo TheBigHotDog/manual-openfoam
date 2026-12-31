@@ -1,0 +1,27 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      k;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 2 -2 0 0 0 0];
+
+// SOLO lo usa la variante DES (WALE no resuelve k). k = 1,5 (5 % de Ubar)^2
+internalField   uniform 6.7e-5;
+
+boundaryField
+{
+    "(abajo|arriba)"
+    {
+        type            kqRWallFunction;
+        value           uniform 1e-12;
+    }
+    "(entrada|salida|frente|fondo)"
+    {
+        type            cyclic;
+    }
+}
+
+// ************************************************************************* //

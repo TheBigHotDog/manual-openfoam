@@ -1,0 +1,11 @@
+// EL FLUIDO. Con incompressibleFluid basta la viscosidad cinemática: la densidad no aparece.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      physicalProperties;
+}
+
+viscosityModel  constant;                       // fluido newtoniano, viscosidad fija
+
+nu              [0 2 -1 0 0 0 0] 1.5e-05;       // aire a unos 20 °C, en m2/s

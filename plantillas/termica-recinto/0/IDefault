@@ -1,0 +1,27 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      IDefault;
+}
+
+// Solo lo usa la variante con fvDOM: valor inicial y contorno de todos los rayos.
+dimensions      [1 0 -3 0 0 0 0];       // W/m2 (por estereorradián)
+
+internalField   uniform 0;
+
+boundaryField
+{
+    "(caliente|fria|adiabaticas)"
+    {
+        type            greyDiffusiveRadiation;
+        emissivityMode  lookup;
+        emissivity      uniform 0.9;    // de la pared
+        value           uniform 0;
+    }
+    delanteTrasera
+    {
+        type            empty;
+    }
+}

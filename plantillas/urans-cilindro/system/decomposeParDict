@@ -1,0 +1,13 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      decomposeParDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+numberOfSubdomains 2;       // solo si lo corres en paralelo; Allrun va en 1 núcleo
+
+decomposer      scotch;
+
+// ************************************************************************* //

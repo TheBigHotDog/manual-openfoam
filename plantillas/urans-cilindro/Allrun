@@ -1,0 +1,14 @@
+#!/bin/sh
+# Transitorio (URANS) del cilindro, en 1 núcleo.
+cd "${0%/*}" || exit 1
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+# Un paso que falla para el guion (runApplication solo no lo hace)
+paso() { runApplication "$@" || { echo "FALLO en: $* (mira su log)"; exit 1; }; }
+
+[ -f log.blockMesh ] || paso blockMesh      # la malla puede venir ya hecha de Allrun.estacionario
+[ -f log.checkMesh ] || paso checkMesh
+paso foamRun
+
+grep -q '^End' log.foamRun || { echo "foamRun no ha llegado al final: tail log.foamRun"; exit 1; }
+echo "Hecho. Cd y Cl: postProcessing/coeficientes/0/forceCoeffs.dat"

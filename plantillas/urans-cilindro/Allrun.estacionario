@@ -1,0 +1,25 @@
+#!/bin/sh
+# OPCIONAL, antes de ./Allrun: calcula un estacionario en la subcarpeta caso_estacionario y deja su campo final
+# como campo inicial del transitorio. Compara las dos configuraciones con:
+#     diff -r system/estacionario system
+cd "${0%/*}" || exit 1
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+paso() { runApplication "$@" || { echo "FALLO en: $* (mira su log)"; exit 1; }; }
+
+[ -f log.blockMesh ] || paso blockMesh
+[ -f log.checkMesh ] || paso checkMesh
+
+E=caso_estacionario
+[ -d "$E" ] && { echo "ya existe $E: ejecuta ./Allclean para empezar de cero"; exit 1; }
+[ -d 0.orig ] || cp -r 0 0.orig                     # copia de los campos originales; Allclean los devuelve
+mkdir "$E"
+cp -r 0 constant "$E"/
+cp -r system/estacionario "$E"/system
+( cd "$E" && runApplication foamRun ) || exit 1
+grep -q '^End' "$E"/log.foamRun || { echo "el estacionario no ha acabado"; exit 1; }
+
+T=$(foamListTimes -case "$E" -latestTime)
+[ -n "$T" ] || { echo "el estacionario no ha escrito ningún tiempo"; exit 1; }
+# Solo los campos. La carpeta uniform/ NO: su fichero 'time' lleva el paso de tiempo del estacionario (1).
+for f in U p k omega nut; do cp "$E/$T/$f" 0/; done
+echo "0/ tiene ahora el campo de la iteración $T. Sigue con ./Allrun"

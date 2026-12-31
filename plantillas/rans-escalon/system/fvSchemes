@@ -1,0 +1,49 @@
+// CÓMO SE CONVIERTE CADA TÉRMINO DE LAS ECUACIONES EN NÚMEROS.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      fvSchemes;
+}
+
+ddtSchemes
+{
+    default         steadyState;        // sin término temporal: estacionario
+}
+
+gradSchemes
+{
+    default         Gauss linear;
+    grad(U)         cellLimited Gauss linear 1;     // limitado: no inventa máximos en celdas malas
+    grad(k)         cellLimited Gauss linear 1;
+    grad(omega)     cellLimited Gauss linear 1;
+}
+
+divSchemes                              // convección: lo que arrastra el flujo
+{
+    default         none;               // si falta un término, para y lo dice (mejor que elegir por ti)
+    div(phi,U)      bounded Gauss linearUpwind grad(U);     // segundo orden
+    div(phi,k)      bounded Gauss linearUpwind grad(k);
+    div(phi,omega)  bounded Gauss linearUpwind grad(omega);
+    div((nuEff*dev2(T(grad(U))))) Gauss linear;             // resto del esfuerzo viscoso
+}
+
+laplacianSchemes
+{
+    default         Gauss linear corrected;     // difusión, con corrección por no ortogonalidad
+}
+
+interpolationSchemes
+{
+    default         linear;             // de centro de celda a cara
+}
+
+snGradSchemes
+{
+    default         corrected;          // gradiente normal a la cara
+}
+
+wallDist
+{
+    method          meshWave;           // distancia a la pared: la necesita kOmegaSST
+}

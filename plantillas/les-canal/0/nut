@@ -1,0 +1,27 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      nut;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 2 -1 0 0 0 0];
+
+// Pared resuelta (y+ ~ 2): nut = 0 en la pared. Vale para el LES y para el DES.
+internalField   uniform 0;
+
+boundaryField
+{
+    "(abajo|arriba)"
+    {
+        type            nutLowReWallFunction;
+        value           uniform 0;
+    }
+    "(entrada|salida|frente|fondo)"
+    {
+        type            cyclic;
+    }
+}
+
+// ************************************************************************* //

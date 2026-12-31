@@ -1,0 +1,91 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      controlDict;
+}
+
+application     foamRun;
+solver          fluid;                  // gas con energía, compresible o no
+
+startFrom       latestTime;
+startTime       0;
+stopAt          endTime;
+endTime         2000;                   // estacionario: son iteraciones. El calor se estabiliza hacia la 1000
+deltaT          1;
+
+writeControl    timeStep;
+writeInterval   500;
+purgeWrite      2;                      // guarda solo los dos últimos
+
+writeFormat     ascii;
+writePrecision  8;
+writeCompression off;
+timeFormat      general;
+timePrecision   8;
+runTimeModifiable true;                 // relee los diccionarios sin parar
+
+functions
+{
+    // Calor que entra al gas por cada pared, en W (signo +: calienta el gas).
+    // Con radiación suma también la radiante (campo qr).
+    // Sale en postProcessing/calor_paredes/0/wallHeatFlux.dat
+    calor_paredes
+    {
+        type            wallHeatFlux;
+        libs            ("libfieldFunctionObjects.so");
+        patches         (caliente fria adiabaticas);
+        executeControl  timeStep;
+        executeInterval 10;
+        writeControl    timeStep;
+        writeInterval   10;
+        log             false;
+    }
+
+    // Temperatura media del gas, ponderada con el volumen
+    T_media
+    {
+        type            volFieldValue;
+        libs            ("libfieldFunctionObjects.so");
+        select          all;
+        operation       volAverage;
+        fields          (T);
+        writeControl    timeStep;
+        writeInterval   10;
+        writeFields     false;
+        log             false;
+    }
+
+    // Masa total: en un recinto cerrado no puede cambiar
+    masa
+    {
+        type            volFieldValue;
+        libs            ("libfieldFunctionObjects.so");
+        select          all;
+        operation       volIntegrate;
+        fields          (rho);
+        writeControl    timeStep;
+        writeInterval   10;
+        writeFields     false;
+        log             false;
+    }
+
+    // y+ de las paredes: aquí se busca del orden de 1
+    yPlus
+    {
+        type            yPlus;
+        libs            ("libfieldFunctionObjects.so");
+        writeControl    writeTime;
+        log             false;
+    }
+
+    residuos
+    {
+        type            residuals;
+        libs            ("libutilityFunctionObjects.so");
+        fields          (p_rgh U h k omega);
+        writeControl    timeStep;
+        writeInterval   1;
+    }
+}

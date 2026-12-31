@@ -1,0 +1,75 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+application     foamRun;
+
+solver          incompressibleFluid;
+
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime         150;            // 5 recorridos del canal (4 m / 0,1335 m/s = 30 s cada uno)
+
+deltaT          0.05;
+adjustTimeStep  yes;
+maxCo           0.5;            // en LES, por debajo de 1
+maxDeltaT       0.5;
+
+writeControl    adjustableRunTime;
+writeInterval   30;
+purgeWrite      0;
+writeFormat     ascii;
+writePrecision  7;
+timeFormat      general;
+timePrecision   6;
+runTimeModifiable true;
+
+functions
+{
+    #includeFunc residuals(p, U)
+
+    #includeFunc yPlus
+
+    // Tres puntos: pegado a la pared, a media altura y en el centro. De aquí sale el espectro
+    #includeFunc probes
+    (
+        name        = sondas,
+        points      = ((2 0.05 1) (2 0.5 1) (2 0.98 1)),
+        fields      = (U p)
+    )
+
+    // Medias en el tiempo, descartando los dos primeros recorridos
+    medias
+    {
+        type            fieldAverage;
+        libs            ("libfieldFunctionObjects.so");
+        startTime       60;
+        writeControl    writeTime;
+        fields
+        (
+            U   { mean on; prime2Mean on;  base time; }     // UMean y UPrime2Mean
+            p   { mean on; prime2Mean off; base time; }
+            nut { mean on; prime2Mean off; base time; }     // nut/nu dice cuánto modela la submalla
+        );
+    }
+
+    // Perfil medio de pared a centro, promediado también en los planos paralelos a la pared
+    #includeFunc graphLayerAverage
+    (
+        name        = perfil,
+        startTime   = 60,
+        patches     = (abajo),
+        axis        = y,
+        symmetric   = yes,
+        UMean,
+        UPrime2Mean,
+        nutMean
+    )
+}
+
+// ************************************************************************* //

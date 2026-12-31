@@ -1,0 +1,11 @@
+#!/bin/sh
+cd "${0%/*}" || exit 1    # se ejecuta desde esta carpeta
+
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+
+# runApplication escribe log.python3.barrido y log.python3.acoplar, y se salta el paso si su log ya existe.
+# El '|| exit' hace que el código de salida diga la verdad.
+runApplication -s barrido python3 caso.py    || { cat log.python3.barrido; exit 1; }
+runApplication -s acoplar python3 acoplar.py || { cat log.python3.acoplar; exit 1; }
+
+cat log.python3.barrido log.python3.acoplar

@@ -1,0 +1,24 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      nut;
+}
+
+dimensions      [0 2 -1 0 0 0 0];       // m2/s, viscosidad turbulenta
+
+internalField   uniform 0;
+
+boundaryField
+{
+    "(caliente|fria|adiabaticas)"
+    {
+        type            nutkWallFunction;   // con y+ bajo da 0, como debe
+        value           uniform 0;
+    }
+    delanteTrasera
+    {
+        type            empty;
+    }
+}

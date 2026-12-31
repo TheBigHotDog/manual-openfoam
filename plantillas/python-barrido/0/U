@@ -1,0 +1,41 @@
+FoamFile
+{
+    format      ascii;
+    class       volVectorField;
+    object      U;
+}
+
+#include "$FOAM_CASE/constant/caseVars"
+
+dimensions      [0 1 -1 0 0 0 0];
+
+internalField   uniform (0 0 0);
+
+boundaryField
+{
+    entrada
+    {
+        type            fixedValue;
+        value           uniform ($uMedia 0 0);
+    }
+
+    salida
+    {
+        type            zeroGradient;
+    }
+
+    pared
+    {
+        type            noSlip;
+    }
+
+    eje
+    {
+        type            symmetryPlane;
+    }
+
+    caras2D
+    {
+        type            empty;
+    }
+}

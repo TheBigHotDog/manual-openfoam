@@ -1,0 +1,19 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      momentumTransport;
+}
+
+// Ra ~ 4e8 con 40 K en 0,5 m: cerca del paso a turbulento (hacia 1e9). Se usa el modelo
+// del tutorial fluid/buoyantCavity; prueba también en laminar y compara.
+// Para un recinto pequeño o con poco salto: simulationType laminar; (y nada más)
+simulationType  RAS;
+
+RAS
+{
+    model           kOmegaSST;
+    turbulence      on;
+    printCoeffs     on;
+}

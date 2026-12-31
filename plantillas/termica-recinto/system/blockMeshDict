@@ -1,0 +1,66 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      blockMeshDict;
+}
+
+// Recinto cuadrado de 0,5 x 0,5 m, 2D (una celda en z). La vertical es y.
+//
+//      techo (adiabático)
+//    +-------------------+
+//    |                   |
+//  caliente            fria
+//    |                   |
+//    +-------------------+
+//      suelo (adiabático)
+
+L       0.5;            // ancho [m]
+H       0.5;            // alto [m]
+e       0.01;           // espesor de la única celda en z [m]
+
+convertToMeters 1;
+
+vertices
+(
+    (0  0  0)   ($L 0  0)   ($L $H 0)   (0  $H 0)
+    (0  0  $e)  ($L 0  $e)  ($L $H $e)  (0  $H $e)
+);
+
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) (60 60 1)
+    simpleGrading
+    (
+        // la mitad de las celdas en cada mitad; la del centro mide 20 veces
+        // lo que la de la pared (la primera celda sale de 1,3 mm)
+        ((0.5 0.5 20) (0.5 0.5 0.05))
+        ((0.5 0.5 20) (0.5 0.5 0.05))
+        1
+    )
+);
+
+boundary
+(
+    caliente
+    {
+        type    wall;
+        faces   ((0 4 7 3));
+    }
+    fria
+    {
+        type    wall;
+        faces   ((1 2 6 5));
+    }
+    adiabaticas                         // suelo y techo
+    {
+        type    wall;
+        faces   ((0 1 5 4) (3 7 6 2));
+    }
+    delanteTrasera                      // las dos caras z: "empty" = caso 2D
+    {
+        type    empty;
+        faces   ((0 3 2 1) (4 5 6 7));
+    }
+);

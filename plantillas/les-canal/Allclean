@@ -1,0 +1,8 @@
+#!/bin/sh
+cd "${0%/*}" || exit 1
+. $WM_PROJECT_DIR/bin/tools/CleanFunctions
+
+[ -d 0.orig ] && rm -rf 0 && mv 0.orig 0        # campos sin perturbar
+[ -f constant/momentumTransport.LES ] && mv constant/momentumTransport.LES constant/momentumTransport
+cleanCase
+rm -rf 0/uniform 0/yPlus      # lo que las medidas escriben en 0/

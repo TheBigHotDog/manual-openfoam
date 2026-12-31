@@ -1,0 +1,26 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      momentumTransport;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// DES: RANS (k-omega SST) pegado a la pared y LES lejos de ella.
+// También es simulationType LES. Necesita además 0/k y 0/omega.
+simulationType  LES;
+
+LES
+{
+    model           kOmegaSSTDES;
+    turbulence      on;
+    printCoeffs     on;
+
+    delta           maxDeltaxyz;    // lado MAYOR de la celda, no la raíz cúbica
+    maxDeltaxyzCoeffs
+    {
+        deltaCoeff      2;          // el código mide de centro a cara: x 2 = ancho de la celda
+    }
+}
+
+// ************************************************************************* //

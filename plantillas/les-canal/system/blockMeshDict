@@ -1,0 +1,52 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Canal plano periódico: 4 x 2 x 2 m (largo x alto x ancho), semialtura 1 m. Mismas medidas que el tutorial
+// channel395 de OpenFOAM 11, con sus mismas 60 000 celdas. Con la mitad, la turbulencia se debilita.
+// En unidades de pared, con Re_tau = 395: dx+ = 40, dz+ = 26 y centro de la primera celda en y+ ~ 1,9.
+
+convertToMeters 1;
+
+nx 40;   ny 25;   nz 30;        // ny es por mitad de canal
+g  10.7;  ig 0.0934579;         // última celda / primera desde la pared, y su inversa (1/g)
+
+vertices
+(
+    (0 0 0)   // 0
+    (4 0 0)   // 1
+    (0 1 0)   // 2
+    (4 1 0)   // 3
+    (0 2 0)   // 4
+    (4 2 0)   // 5
+    (0 0 2)   // 6
+    (4 0 2)   // 7
+    (0 1 2)   // 8
+    (4 1 2)   // 9
+    (0 2 2)   // 10
+    (4 2 2)   // 11
+);
+
+blocks
+(
+    hex (0 1 3 2 6 7 9 8)   ($nx $ny $nz) simpleGrading (1 $g 1)    // mitad de abajo
+    hex (2 3 5 4 8 9 11 10) ($nx $ny $nz) simpleGrading (1 $ig 1)   // mitad de arriba
+);
+
+boundary
+(
+    abajo  { type wall; faces ((0 1 7 6)); }
+    arriba { type wall; faces ((4 10 11 5)); }
+
+    // Periódico en x (corriente) y en z (ancho): cada cara dice quién es su pareja
+    entrada { type cyclic; neighbourPatch salida;  faces ((0 6 8 2) (2 8 10 4)); }
+    salida  { type cyclic; neighbourPatch entrada; faces ((1 3 9 7) (3 5 11 9)); }
+    frente  { type cyclic; neighbourPatch fondo;   faces ((0 2 3 1) (2 4 5 3)); }
+    fondo   { type cyclic; neighbourPatch frente;  faces ((6 7 9 8) (8 9 11 10)); }
+);
+
+// ************************************************************************* //

@@ -1,0 +1,78 @@
+// LA MALLA: canal con un escalón hacia abajo, hecho con tres bloques. 2D: una sola celda en z.
+//
+//   y=40  3----------4---------------------------------5
+//         | bloque 0 |            bloque 1             |
+//   y=0   0----------1---------------------------------2
+//                    |            bloque 2             |
+//   y=-20            6---------------------------------7
+//       x=-100       0                                500
+//
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+
+convertToMeters 0.001;          // las coordenadas de abajo van en milímetros
+
+vertices                        // se numeran solos: 0, 1, 2...
+(
+    (-100   0  0)       // 0   cara de atrás (z = 0)
+    (   0   0  0)       // 1   el borde del escalón
+    ( 500   0  0)       // 2
+    (-100  40  0)       // 3
+    (   0  40  0)       // 4
+    ( 500  40  0)       // 5
+    (   0 -20  0)       // 6   el pie del escalón
+    ( 500 -20  0)       // 7
+
+    (-100   0 10)       // 8   los mismos, en la cara de delante (z = 10 mm)
+    (   0   0 10)       // 9
+    ( 500   0 10)       // 10
+    (-100  40 10)       // 11
+    (   0  40 10)       // 12
+    ( 500  40 10)       // 13
+    (   0 -20 10)       // 14
+    ( 500 -20 10)       // 15
+);
+
+blocks                          // hex (8 vértices) (celdas en x, y, z) estiramiento
+(
+    hex (0 1 4 3 8 9 12 11)     (40 24 1)  simpleGrading (1 1 1)    // 0: canal de entrada
+    hex (1 2 5 4 9 10 13 12)    (160 24 1) simpleGrading (1 1 1)    // 1: canal tras el escalón, mitad de arriba
+    hex (6 7 2 1 14 15 10 9)    (160 12 1) simpleGrading (1 1 1)    // 2: hueco detrás del escalón
+);
+
+boundary                        // estos nombres son los que usa boundaryField en 0/
+(
+    entrada
+    {
+        type    patch;                  // contorno abierto
+        faces   ((0 8 11 3));
+    }
+    salida
+    {
+        type    patch;
+        faces   ((2 5 13 10) (7 2 10 15));
+    }
+    paredSuperior
+    {
+        type    wall;                   // pared: aquí actúan las funciones de pared
+        faces   ((3 11 12 4) (4 12 13 5));
+    }
+    paredInferior                       // suelo de entrada, cara del escalón y suelo de abajo
+    {
+        type    wall;
+        faces   ((0 1 9 8) (1 6 14 9) (6 7 15 14));
+    }
+    frenteFondo
+    {
+        type    empty;                  // las dos caras en z: caso 2D
+        faces
+        (
+            (0 3 4 1) (1 4 5 2) (6 1 2 7)
+            (8 9 12 11) (9 10 13 12) (14 15 10 9)
+        );
+    }
+);

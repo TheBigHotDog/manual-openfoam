@@ -1,0 +1,21 @@
+// Parámetros del caso: el único fichero que cambian caso.py y acoplar.py.
+// Lo incluyen 0/U, constant/physicalProperties y system/blockMeshDict.
+// Una entrada por línea y sin repetir: los guiones exigen encontrar cada clave una sola vez.
+
+uMedia          0.1;        // velocidad media en la entrada [m/s]
+nu              1e-05;      // viscosidad cinemática [m2/s]
+
+// Geometría: medio canal plano (y = 0 es el plano de simetría) con un estrechamiento [m]
+hCanal          0.005;      // semialtura del canal
+hGarganta       0.0025;     // semialtura en el estrechamiento
+x1              0.03;       // empieza el estrechamiento
+x2              0.04;       // acaba el estrechamiento
+x3              0.12;       // salida
+espesor         0.001;      // en z: una sola celda (2D)
+
+// Celdas
+nx1             60;         // tramo de entrada
+nx2             40;         // garganta
+nx3             160;        // tramo de salida
+nyBajo          10;         // de 0 a hGarganta
+nyAlto          10;         // de hGarganta a hCanal

@@ -1,0 +1,103 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      fvSolution;
+}
+
+solvers
+{
+    p_rgh
+    {
+        solver          GAMG;
+        smoother        DICGaussSeidel;
+        tolerance       1e-7;
+        relTol          0.01;
+    }
+
+    "(U|h|k|omega)"
+    {
+        solver          PBiCGStab;
+        preconditioner  DILU;
+        tolerance       1e-8;
+        relTol          0.1;
+    }
+
+    // Solo se usa si activas fvDOM: una ecuación por rayo
+    "Ii.*"
+    {
+        solver          GAMG;
+        smoother        symGaussSeidel;
+        tolerance       1e-4;
+        relTol          0;
+        maxIter         5;
+        nPostSweeps     1;
+    }
+}
+
+PIMPLE
+{
+    momentumPredictor no;               // el flujo lo mueve la flotabilidad
+    nNonOrthogonalCorrectors 0;         // malla ortogonal
+
+    // Recinto cerrado: con gas perfecto el nivel de presión sale de la masa inicial
+    // y estas dos claves no se leen. Con Boussinesq o densidad constante, obligatorias.
+    pRefCell        0;
+    pRefValue       0;
+
+    // En este caso los residuos de p_rgh se quedan altos (en torno a 0,1) aunque el calor ya no cambie:
+    // no llega a parar por aquí, sino por endTime. Mira la función calor_paredes.
+    residualControl
+    {
+        p_rgh           1e-4;
+        U               1e-4;
+        h               1e-4;
+        "(k|omega)"     1e-3;
+    }
+}
+
+relaxationFactors
+{
+    fields
+    {
+        rho             1;
+        p_rgh           0.7;
+    }
+    equations
+    {
+        U               0.5;
+        h               0.7;
+        "(k|omega)"     0.7;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Variante LTS (paso de tiempo local). Tres cambios:
+//
+// 1. system/fvSchemes: "default localEuler;" en ddtSchemes y quitar "bounded".
+//
+// 2. Aquí, en solvers, las versiones Final y la de rho:
+//        "rho.*"             { solver PCG; preconditioner DIC; tolerance 0; relTol 0; }
+//        p_rghFinal          { $p_rgh; }
+//        "(U|h|k|omega)Final" { $U; }
+//
+// 3. Este PIMPLE en lugar del de arriba, y todas las relajaciones de ecuación a 1:
+//        PIMPLE
+//        {
+//            momentumPredictor yes;
+//            nOuterCorrectors 1;
+//            nCorrectors     2;          // con 1 la energía puede no cerrar
+//            nNonOrthogonalCorrectors 0;
+//            pRefCell        0;
+//            pRefValue       0;
+//            maxCo           0.5;        // Courant de cada celda
+//            maxDeltaT       0.1;        // tope del paso local [s]
+//            rDeltaTSmoothingCoeff 0.5;
+//            rDeltaTDampingCoeff 1;
+//        }
+//        relaxationFactors { equations { ".*" 1; } }
+//
+// Con LTS el solver no reajusta la presión para conservar la masa del recinto
+// (solo lo hace en steadyState): vigila la función "masa".
+// ---------------------------------------------------------------------------

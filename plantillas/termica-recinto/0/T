@@ -1,0 +1,52 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      T;
+}
+
+dimensions      [0 0 0 1 0 0 0];        // K, nunca °C
+
+internalField   uniform 313.15;         // la media entre las dos paredes
+
+boundaryField
+{
+    caliente
+    {
+        type            fixedValue;
+        value           uniform 333.15; // 60 °C
+    }
+    fria
+    {
+        type            fixedValue;
+        value           uniform 293.15; // 20 °C
+    }
+    adiabaticas
+    {
+        type            zeroGradient;   // sin conducción a la pared
+    }
+    delanteTrasera
+    {
+        type            empty;
+    }
+}
+
+// Con radiación, zeroGradient NO es adiabático: la pared emite y absorbe y nadie
+// compensa la diferencia. Cambia la entrada por esta, que busca la temperatura
+// a la que convección y radiación (campo qr) suman cero:
+//
+//    adiabaticas
+//    {
+//        type            externalTemperature;  // en la rama .com y en versiones
+//                                              // viejas: externalWallHeatFluxTemperature
+//        q               uniform 0;            // calor que llega de fuera [W/m2]
+//        qr              qr;                   // campo que escribe fvDOM
+//        relaxation      0.3;
+//        qrRelaxation    0.3;
+//        value           uniform 313.15;
+//    }
+//
+// Trata qr con el valor de la iteración anterior. A alta
+// temperatura eso puede hacer divergir una pared aislada: si te pasa, mira
+// qr-explicito-diverge en los fallos del manual.

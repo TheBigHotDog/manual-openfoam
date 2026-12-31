@@ -1,0 +1,18 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      fvConstraints;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Impone el caudal: en cada paso ajusta un gradiente de presión uniforme hasta que la velocidad media es Ubar.
+// Ese gradiente sale en el log ("Pressure gradient source") y es la pérdida de carga por metro (cinemática).
+momentumForce
+{
+    type            meanVelocityForce;
+    select          all;
+    Ubar            (0.1335 0 0);
+}
+
+// ************************************************************************* //

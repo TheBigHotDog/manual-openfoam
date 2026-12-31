@@ -1,0 +1,26 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      p_rgh;
+}
+
+// Presión sin la columna de gas ni pRef: es la que se resuelve.
+// Que exista este fichero es lo que activa la flotabilidad en el módulo fluid.
+dimensions      [1 -1 -2 0 0 0 0];      // Pa
+
+internalField   uniform 0;
+
+boundaryField
+{
+    "(caliente|fria|adiabaticas)"
+    {
+        type            fixedFluxPressure;  // gradiente que deja el caudal en 0
+        value           $internalField;
+    }
+    delanteTrasera
+    {
+        type            empty;
+    }
+}

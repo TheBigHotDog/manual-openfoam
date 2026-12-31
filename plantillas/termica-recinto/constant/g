@@ -1,0 +1,11 @@
+FoamFile
+{
+    format      ascii;
+    class       uniformDimensionedVectorField;
+    location    "constant";
+    object      g;
+}
+
+// La flotabilidad se activa sola si existe 0/p_rgh; entonces este fichero es obligatorio
+dimensions      [0 1 -2 0 0 0 0];
+value           (0 -9.81 0);            // la vertical de esta malla es y

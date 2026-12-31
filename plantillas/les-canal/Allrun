@@ -1,0 +1,26 @@
+#!/bin/sh
+# LES de un canal periódico, en 1 núcleo.   ./Allrun       LES con WALE
+#                                           ./Allrun des   DES con kOmegaSSTDES
+cd "${0%/*}" || exit 1
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+paso() { runApplication "$@" || { echo "FALLO en: $* (mira su log)"; exit 1; }; }
+
+[ -d 0.orig ] || cp -r 0 0.orig             # Allclean devuelve estos campos
+
+if [ "$1" = des ]; then
+    # Lo único que cambia es este fichero: k y omega ya están en 0/ y sus esquemas en system/fvSchemes
+    [ -f constant/momentumTransport.LES ] || cp constant/momentumTransport constant/momentumTransport.LES
+    cp constant/momentumTransport.DES constant/momentumTransport
+fi
+
+paso blockMesh
+paso checkMesh
+paso foamPostProcess -func writeCellCentres -time 0     # escribe 0/C (centros) para perturbar.py
+if ! grep -q nonuniform 0/U; then
+    python3 perturbar.py || exit 1
+fi
+rm -f 0/C 0/Cc?
+
+paso foamRun
+grep -q '^End' log.foamRun || { echo "foamRun no ha llegado al final: tail log.foamRun"; exit 1; }
+echo "Hecho. Gradiente de presión medio: grep 'pressure gradient' log.foamRun"

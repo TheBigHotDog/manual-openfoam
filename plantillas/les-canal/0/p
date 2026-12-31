@@ -1,0 +1,26 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      p;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 2 -2 0 0 0 0];
+
+// Presión cinemática (p/rho) sin la parte que empuja el flujo: esa la pone system/fvConstraints.
+internalField   uniform 0;
+
+boundaryField
+{
+    "(abajo|arriba)"
+    {
+        type            zeroGradient;
+    }
+    "(entrada|salida|frente|fondo)"
+    {
+        type            cyclic;
+    }
+}
+
+// ************************************************************************* //

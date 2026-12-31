@@ -1,0 +1,7 @@
+#!/bin/sh
+cd "${0%/*}" || exit 1    # se ejecuta desde esta carpeta
+
+. "$WM_PROJECT_DIR/bin/tools/CleanFunctions"
+
+cleanCase
+rm -rf casos __pycache__ resultados.csv resultados.svg acoplar.csv

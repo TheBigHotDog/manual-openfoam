@@ -1,0 +1,33 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      radiationProperties;
+}
+
+radiationModel  fvDOM;                  // reparte el espacio en rayos discretos
+
+fvDOMCoeffs
+{
+    nPhi        3;                      // ángulos en 90° del plano x-y
+    nTheta      4;                      // ángulos en 180° desde z: SIEMPRE PAR
+    tolerance   1e-3;
+    maxIter     1;                      // vueltas por resolución (1 con solverFreq)
+}
+// Rayos en 3D: 4*nPhi*nTheta = 48. En un caso 2D como este, OpenFOAM no usa
+// nTheta y crea 4*nPhi = 12.
+
+solverFreq      10;                     // resuelve la radiación cada 10 iteraciones
+
+absorptionEmissionModel constant;
+
+constantCoeffs
+{
+    absorptivity    0.01;               // [1/m]; el aire limpio casi no absorbe
+    emissivity      0.01;               // [1/m]; igual que la absorción
+    E               0;
+}
+
+scatterModel    none;
+sootModel       none;

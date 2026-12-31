@@ -1,0 +1,26 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      momentumTransport;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// LES con pared resuelta.
+// La variante DES está en momentumTransport.DES:  ./Allrun des
+simulationType  LES;
+
+LES
+{
+    model           WALE;           // sin ecuaciones extra; nut se anula sola al acercarse a la pared
+    turbulence      on;
+    printCoeffs     on;
+
+    delta           cubeRootVol;    // tamaño del filtro: raíz cúbica del volumen de la celda
+    cubeRootVolCoeffs
+    {
+        deltaCoeff      1;
+    }
+}
+
+// ************************************************************************* //

@@ -1,0 +1,53 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+solvers
+{
+    p
+    {
+        solver          GAMG;
+        smoother        GaussSeidel;
+        tolerance       1e-7;
+        relTol          0.01;
+    }
+    pFinal                          // última pasada de cada paso: se resuelve del todo
+    {
+        $p;
+        relTol          0;
+    }
+    "(U|k|omega)"
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-8;
+        relTol          0.1;
+    }
+    "(U|k|omega)Final"
+    {
+        $U;
+        relTol          0;
+    }
+}
+
+PIMPLE                              // en el estacionario: SIMPLE
+{
+    momentumPredictor        yes;
+    nOuterCorrectors         2;     // vueltas completas por paso. 1 = PISO, y entonces Co < 1
+    nCorrectors              2;     // correcciones de presión en cada vuelta
+    nNonOrthogonalCorrectors 1;
+}
+
+relaxationFactors
+{
+    equations
+    {
+        ".*"            1;          // en un transitorio no se relaja
+    }
+}
+
+// ************************************************************************* //

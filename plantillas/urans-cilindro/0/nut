@@ -1,0 +1,41 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      nut;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 2 -1 0 0 0 0];
+
+// Spalding vale con cualquier y+, y con ella la función yPlus da el valor correcto.
+internalField   uniform 0;
+
+boundaryField
+{
+    entrada
+    {
+        type            calculated;
+        value           uniform 0;
+    }
+    salida
+    {
+        type            calculated;
+        value           uniform 0;
+    }
+    cilindro
+    {
+        type            nutUSpaldingWallFunction;
+        value           uniform 0;
+    }
+    "(arriba|abajo)"
+    {
+        type            symmetryPlane;
+    }
+    frente_fondo
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //

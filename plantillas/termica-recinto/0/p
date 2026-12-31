@@ -1,0 +1,25 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      p;
+}
+
+// Presión absoluta. No se resuelve: sale de p_rgh, rho, g y pRef.
+dimensions      [1 -1 -2 0 0 0 0];      // Pa
+
+internalField   uniform 1e5;
+
+boundaryField
+{
+    "(caliente|fria|adiabaticas)"
+    {
+        type            calculated;
+        value           $internalField;
+    }
+    delanteTrasera
+    {
+        type            empty;
+    }
+}

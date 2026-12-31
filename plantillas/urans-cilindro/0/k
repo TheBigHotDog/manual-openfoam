@@ -1,0 +1,42 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      k;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 2 -2 0 0 0 0];
+
+// k = 1,5 (I U)^2, con intensidad I = 1 % y U = 1 m/s
+internalField   uniform 1.5e-4;
+
+boundaryField
+{
+    entrada
+    {
+        type            fixedValue;
+        value           $internalField;
+    }
+    salida
+    {
+        type            inletOutlet;
+        inletValue      $internalField;
+        value           $internalField;
+    }
+    cilindro
+    {
+        type            kqRWallFunction;
+        value           uniform 1e-12;
+    }
+    "(arriba|abajo)"
+    {
+        type            symmetryPlane;
+    }
+    frente_fondo
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Recinto con aire entre una pared caliente y otra fría (módulo fluid).
+cd "${0%/*}" || exit 1                          # trabaja siempre en la carpeta del caso
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"      # trae runApplication (hace falta el entorno cargado)
+
+# runApplication ejecuta un programa y guarda lo que dice en log.PROGRAMA.
+# Si ese log ya existe, SE SALTA el paso: para repetirlo todo, ./Allclean antes.
+# paso() añade que el Allrun se pare si algo falla (runApplication solo no lo hace).
+paso() { runApplication "$@" || { echo "FALLO en $*: mira su log"; exit 1; }; }
+
+paso blockMesh                                  # 1. hace la malla en constant/polyMesh
+paso checkMesh                                  # 2. la revisa
+paso foamRun                                    # 3. calcula
+
+touch termica-recinto.foam  # fichero vacío para abrir el caso con ParaView

@@ -1,0 +1,75 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+application     foamRun;
+
+solver          incompressibleFluid;
+
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime         6;              // segundos de verdad (no iteraciones): 60 D/U
+
+deltaT          1e-4;           // solo el primer paso; después manda maxCo
+adjustTimeStep  yes;
+maxCo           2;              // con 2 correctores externos. Baja a 1 para comprobar el resultado
+maxDeltaT       5e-3;           // al menos ~100 pasos por periodo de vórtices (~0,5 s)
+
+writeControl    adjustableRunTime;      // ajusta el paso para escribir justo en 1, 2, 3... s
+writeInterval   1;
+purgeWrite      0;
+writeFormat     ascii;
+writePrecision  7;
+timeFormat      general;
+timePrecision   6;
+runTimeModifiable true;
+
+functions
+{
+    #includeFunc residuals(p, U, k, omega)
+
+    #includeFunc yPlus
+
+    // Cd y Cl en cada paso: es la señal con la que se decide si el flujo ya es periódico
+    #includeFunc forceCoeffsIncompressible
+    (
+        name        = coeficientes,
+        patches     = (cilindro),
+        magUInf     = 1,
+        lRef        = 0.1,
+        Aref        = 0.001,
+        CofR        = (0 0 0),
+        liftDir     = (0 1 0),
+        dragDir     = (1 0 0),
+        pitchAxis   = (0 0 1)
+    )
+
+    // Dos puntos en la estela: x = 2 D, un diámetro por encima y otro en el eje
+    #includeFunc probes
+    (
+        name        = sondas,
+        points      = ((0.2 0.05 0.005) (0.2 0 0.005)),
+        fields      = (p U)
+    )
+
+    // Medias, solo cuando ya no queda arranque
+    medias
+    {
+        type            fieldAverage;
+        libs            ("libfieldFunctionObjects.so");
+        startTime       3;
+        writeControl    writeTime;
+        fields
+        (
+            U { mean on; prime2Mean on;  base time; }
+            p { mean on; prime2Mean off; base time; }
+        );
+    }
+}
+
+// ************************************************************************* //

@@ -1,0 +1,36 @@
+// PRESIÓN CINEMÁTICA, p/rho, en m²/s² (asi trabaja incompressibleFluid).
+// Para tener Pa se multiplica por la densidad: con aire, por 1,2 kg/m3.
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;     // un número por celda
+    object      p;
+}
+
+dimensions      [0 2 -2 0 0 0 0];   // m²/s²
+
+internalField   uniform 0;
+
+boundaryField
+{
+    entrada
+    {
+        type            zeroGradient;           // donde se fija la velocidad, la presión queda libre
+    }
+
+    salida
+    {
+        type            fixedValue;             // donde sale el aire, se fija la presión
+        value           uniform 0;              // es relativa: el 0 es la referencia
+    }
+
+    "(paredSuperior|paredInferior)"
+    {
+        type            zeroGradient;
+    }
+
+    frenteFondo
+    {
+        type            empty;
+    }
+}

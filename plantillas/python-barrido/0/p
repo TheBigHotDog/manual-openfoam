@@ -1,0 +1,40 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      p;
+}
+
+// Presión cinemática, p/rho [m2/s2]: multiplica por la densidad para tener Pa
+dimensions      [0 2 -2 0 0 0 0];
+
+internalField   uniform 0;
+
+boundaryField
+{
+    entrada
+    {
+        type            zeroGradient;
+    }
+
+    salida
+    {
+        type            fixedValue;
+        value           uniform 0;
+    }
+
+    pared
+    {
+        type            zeroGradient;
+    }
+
+    eje
+    {
+        type            symmetryPlane;
+    }
+
+    caras2D
+    {
+        type            empty;
+    }
+}

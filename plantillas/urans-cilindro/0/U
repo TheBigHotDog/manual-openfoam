@@ -1,0 +1,42 @@
+FoamFile
+{
+    format      ascii;
+    class       volVectorField;
+    object      U;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 1 -1 0 0 0 0];
+
+// El 10 % de componente vertical rompe la simetría para que los vórtices empiecen antes.
+// Sale por la salida en un barrido del dominio (2,8 s) y no queda en el resultado.
+internalField   uniform (1 0.1 0);
+
+boundaryField
+{
+    entrada
+    {
+        type            fixedValue;
+        value           uniform (1 0 0);
+    }
+    salida
+    {
+        type            inletOutlet;        // sale libre; si algo vuelve, entra con velocidad 0
+        inletValue      uniform (0 0 0);
+        value           uniform (1 0 0);
+    }
+    cilindro
+    {
+        type            noSlip;
+    }
+    "(arriba|abajo)"
+    {
+        type            symmetryPlane;
+    }
+    frente_fondo
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //

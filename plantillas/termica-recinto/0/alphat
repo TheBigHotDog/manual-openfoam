@@ -1,0 +1,25 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      alphat;
+}
+
+dimensions      [1 -1 -1 0 0 0 0];      // kg/(m s), difusividad térmica turbulenta
+
+internalField   uniform 0;
+
+boundaryField
+{
+    "(caliente|fria|adiabaticas)"
+    {
+        type            compressible::alphatWallFunction;
+        Prt             0.85;
+        value           uniform 0;
+    }
+    delanteTrasera
+    {
+        type            empty;
+    }
+}

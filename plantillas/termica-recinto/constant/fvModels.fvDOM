@@ -1,0 +1,18 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      fvModels;
+}
+
+// VARIANTE CON RADIACIÓN. Para activarla:
+//     cp constant/fvModels.fvDOM             constant/fvModels
+//     cp constant/radiationProperties.fvDOM  constant/radiationProperties
+// y lee la nota sobre las paredes adiabáticas de 0/T.
+// Para quitarla, borra esos dos ficheros.
+radiation
+{
+    type    radiation;
+    libs    ("libradiationModels.so");
+}

@@ -1,0 +1,64 @@
+// EL MANDO DEL CÁLCULO: qué se resuelve, hasta cuándo, cada cuánto se guarda y qué se mide.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+
+application     foamRun;                // el programa: en OpenFOAM 11, casi siempre este
+solver          incompressibleFluid;    // el módulo de física que carga foamRun
+
+startFrom       latestTime;     // sigue desde lo último guardado (la primera vez, desde 0)
+startTime       0;
+stopAt          endTime;
+endTime         3000;           // en estacionario son ITERACIONES, no segundos
+deltaT          1;              // una iteración cada vez
+
+writeControl    timeStep;       // writeInterval se cuenta en iteraciones
+writeInterval   500;            // guarda los campos cada 500
+purgeWrite      2;              // y conserva solo los dos últimos
+writeFormat     ascii;          // texto: se puede leer y procesar con Python
+writePrecision  8;
+writeCompression off;
+timeFormat      general;
+timePrecision   6;
+
+runTimeModifiable true;         // relee los diccionarios si los cambias con el caso en marcha
+
+functions                       // medidas que se hacen mientras calcula -> postProcessing/
+{
+    // Residuo inicial de cada variable en cada iteración
+    #includeFunc residuals(name=residuals, fields=(p U k omega))
+
+    // Caudal que entra y que sale, en m³/s. Entra con signo menos; los dos deben sumar 0
+    #includeFunc patchFlowRate(name=caudalEntrada, patch=entrada)
+    #includeFunc patchFlowRate(name=caudalSalida, patch=salida)
+
+    // Distancia adimensional de la primera celda a la pared, cuando se guarda
+    #includeFunc yPlus
+
+    // Presión total p + U²/2 (cinemática): crea el campo total(p)
+    presionTotal
+    {
+        type            pressure;
+        libs            ("libfieldFunctionObjects.so");
+        rho             rhoInf;
+        rhoInf          1;              // 1: deja el resultado en m²/s²
+        pRef            0;
+        calcTotal       yes;
+        calcCoeff       no;
+        executeControl  timeStep;       // en cada iteración, porque lo usa la función siguiente
+        writeControl    writeTime;
+    }
+
+    // Media en el área de p y de total(p) en la entrada menos la de la salida.
+    // La PERDIDA es la diferencia de total(p); va detrás de presionTotal porque necesita su campo
+    #includeFunc patchDifference
+    (
+        name=perdida,
+        patch1=entrada,
+        patch2=salida,
+        fields=(p total(p))
+    )
+}

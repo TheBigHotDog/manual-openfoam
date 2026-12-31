@@ -1,0 +1,82 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+
+#include "$FOAM_CASE/constant/caseVars"
+
+convertToMeters 1;
+
+// Cinco bloques: tres abajo (hasta la altura de la garganta) y dos arriba, a los lados del estrechamiento
+vertices
+(
+    (0   0          0)          //  0
+    ($x1 0          0)          //  1
+    ($x2 0          0)          //  2
+    ($x3 0          0)          //  3
+    (0   $hGarganta 0)          //  4
+    ($x1 $hGarganta 0)          //  5
+    ($x2 $hGarganta 0)          //  6
+    ($x3 $hGarganta 0)          //  7
+    (0   $hCanal    0)          //  8
+    ($x1 $hCanal    0)          //  9
+    ($x2 $hCanal    0)          // 10
+    ($x3 $hCanal    0)          // 11
+
+    (0   0          $espesor)   // 12
+    ($x1 0          $espesor)   // 13
+    ($x2 0          $espesor)   // 14
+    ($x3 0          $espesor)   // 15
+    (0   $hGarganta $espesor)   // 16
+    ($x1 $hGarganta $espesor)   // 17
+    ($x2 $hGarganta $espesor)   // 18
+    ($x3 $hGarganta $espesor)   // 19
+    (0   $hCanal    $espesor)   // 20
+    ($x1 $hCanal    $espesor)   // 21
+    ($x2 $hCanal    $espesor)   // 22
+    ($x3 $hCanal    $espesor)   // 23
+);
+
+blocks
+(
+    hex (0 1 5 4 12 13 17 16)    ($nx1 $nyBajo 1) simpleGrading (1 1 1)
+    hex (1 2 6 5 13 14 18 17)    ($nx2 $nyBajo 1) simpleGrading (1 1 1)
+    hex (2 3 7 6 14 15 19 18)    ($nx3 $nyBajo 1) simpleGrading (1 1 1)
+    hex (4 5 9 8 16 17 21 20)    ($nx1 $nyAlto 1) simpleGrading (1 1 1)
+    hex (6 7 11 10 18 19 23 22)  ($nx3 $nyAlto 1) simpleGrading (1 1 1)
+);
+
+boundary
+(
+    entrada
+    {
+        type patch;
+        faces ((0 4 16 12) (4 8 20 16));
+    }
+    salida
+    {
+        type patch;
+        faces ((3 7 19 15) (7 11 23 19));
+    }
+    pared
+    {
+        type wall;
+        faces ((8 9 21 20) (5 9 21 17) (5 6 18 17) (6 10 22 18) (10 11 23 22));
+    }
+    eje
+    {
+        type symmetryPlane;
+        faces ((0 1 13 12) (1 2 14 13) (2 3 15 14));
+    }
+    caras2D
+    {
+        type empty;
+        faces
+        (
+            (0 1 5 4) (1 2 6 5) (2 3 7 6) (4 5 9 8) (6 7 11 10)
+            (12 13 17 16) (13 14 18 17) (14 15 19 18) (16 17 21 20) (18 19 23 22)
+        );
+    }
+);

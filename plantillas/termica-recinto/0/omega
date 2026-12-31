@@ -1,0 +1,24 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      omega;
+}
+
+dimensions      [0 0 -1 0 0 0 0];       // 1/s
+
+internalField   uniform 0.12;           // la del tutorial fluid/buoyantCavity
+
+boundaryField
+{
+    "(caliente|fria|adiabaticas)"
+    {
+        type            omegaWallFunction;
+        value           $internalField;
+    }
+    delanteTrasera
+    {
+        type            empty;
+    }
+}

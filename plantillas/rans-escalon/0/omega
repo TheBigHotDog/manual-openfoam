@@ -1,0 +1,43 @@
+// FRECUENCIA DE LA TURBULENCIA omega, en 1/s: pareja de k en el modelo kOmegaSST.
+//   l     = 0,07 Dh = 0,07 x (2 x 0,04 m) = 0,0056 m      (Dh: diámetro hidráulico del canal de entrada)
+//   omega = √(k) / (0,09^0,25 l) = 0,6124 / (0,5477 x 0,0056) = 199,7 1/s
+//   Con esto nut = k/omega = 1,9e-3 m2/s, unas 125 veces la viscosidad del aire.
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      omega;
+}
+
+dimensions      [0 0 -1 0 0 0 0];
+
+internalField   uniform 199.7;
+
+boundaryField
+{
+    entrada
+    {
+        type            turbulentMixingLengthFrequencyInlet;    // aplica la fórmula con la k de 0/k
+        mixingLength    0.0056;                 // l en metros: cámbiala si cambias la altura del canal
+        value           uniform 199.7;
+    }
+
+    salida
+    {
+        type            inletOutlet;
+        inletValue      uniform 199.7;
+        value           uniform 199.7;
+    }
+
+    "(paredSuperior|paredInferior)"
+    {
+        type            omegaWallFunction;      // función de pared para omega
+        blended         true;                   // mezcla la fórmula de cerca y la de lejos según el y+
+        value           uniform 199.7;
+    }
+
+    frenteFondo
+    {
+        type            empty;
+    }
+}

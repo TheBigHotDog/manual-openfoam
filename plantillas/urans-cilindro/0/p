@@ -1,0 +1,39 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      p;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 2 -2 0 0 0 0];
+
+// Presión cinemática (p/rho), en m2/s2: el caso es incompresible.
+internalField   uniform 0;
+
+boundaryField
+{
+    entrada
+    {
+        type            zeroGradient;
+    }
+    salida
+    {
+        type            fixedValue;
+        value           uniform 0;
+    }
+    cilindro
+    {
+        type            zeroGradient;
+    }
+    "(arriba|abajo)"
+    {
+        type            symmetryPlane;
+    }
+    frente_fondo
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //
