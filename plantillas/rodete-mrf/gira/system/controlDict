@@ -1,0 +1,56 @@
+// EL MANDO DEL CÁLCULO, con la malla que gira (transitorio).
+//   Una vuelta = 60 / rpm = 0,2 s.   Paso de 1,5 grados:  deltaT = 1,5 / (6 x 300) = 8,333e-4 s, 240 pasos por vuelta
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+
+application     foamRun;
+solver          incompressibleFluid;
+
+startFrom       latestTime;
+startTime       0;
+stopAt          endTime;
+endTime         2;              // 10 vueltas
+deltaT          8.3333333e-4;   // si cambias las rpm, recalcúlalo
+
+adjustTimeStep  no;             // paso fijo: cada vuelta tiene un número entero de pasos
+
+writeControl    runTime;
+writeInterval   0.2;            // una vuelta: siempre guarda con el rodete en el mismo ángulo
+purgeWrite      0;
+writeFormat     ascii;
+writePrecision  8;
+writeCompression off;
+timeFormat      general;
+timePrecision   8;
+
+runTimeModifiable true;
+
+functions
+{
+    #includeFunc residuals(name=residuals, fields=(p U k omega))
+    #includeFunc yPlus
+
+    // El PAR, en N·m, de lo que gira y de lo que está quieto. Cuando se asienta, uno compensa al otro
+    parRodete
+    {
+        type            forces;
+        libs            ("libforces.so");
+        writeControl    timeStep;
+        writeInterval   1;
+        log             no;
+        patches         (eje aspas);
+        rho             rhoInf;         // incompresible: la densidad se da aquí
+        rhoInf          1000;           // agua
+        CofR            (0 0 0);        // un punto del eje: el par se mide respecto a él
+    }
+
+    parFijo
+    {
+        $parRodete;
+        patches         (deposito deflectores);
+    }
+}

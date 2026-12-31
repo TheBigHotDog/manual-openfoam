@@ -1,0 +1,18 @@
+// EL GIRO, con el rodete «congelado»: la malla no se mueve. En las celdas de la zona "rotor" las ecuaciones
+// se resuelven en un sistema que gira. Las paredes que giran llevan MRFnoSlip en 0/U.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      MRFProperties;
+}
+
+MRF
+{
+    cellZone    rotor;          // el nombre que llevan los bloques de dentro en blockMeshDict
+
+    origin      (0 0 0);        // un punto del eje, en metros
+    axis        (0 0 1);        // dirección del eje; con el pulgar en +z, los dedos dan el giro
+
+    rpm         300;            // ES EL PARÁMETRO QUE CAMBIARÁS PRIMERO. También vale  omega 31.4;  en rad/s
+}

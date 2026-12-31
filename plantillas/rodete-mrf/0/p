@@ -1,0 +1,25 @@
+// PRESIÓN CINEMÁTICA p/rho, en m²/s². En Pa: multiplica por 1000 (agua).
+// El depósito está cerrado: ningún contorno fija p, y por eso fvSolution lleva pRefCell y pRefValue.
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      p;
+}
+
+dimensions      [0 2 -2 0 0 0 0];
+
+internalField   uniform 0;
+
+boundaryField
+{
+    "(eje|aspas|deposito|deflectores)"
+    {
+        type            zeroGradient;
+    }
+
+    frenteFondo
+    {
+        type            empty;                  // caso 2D
+    }
+}

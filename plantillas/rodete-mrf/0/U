@@ -1,0 +1,29 @@
+// VELOCIDAD, en m/s, vista desde fuera (no desde el rodete).
+FoamFile
+{
+    format      ascii;
+    class       volVectorField;
+    object      U;
+}
+
+dimensions      [0 1 -1 0 0 0 0];
+
+internalField   uniform (0 0 0);
+
+boundaryField
+{
+    "(eje|aspas)"
+    {
+        type            MRFnoSlip;              // paredes que giran: se mueven con la zona de MRFProperties
+    }
+
+    "(deposito|deflectores)"
+    {
+        type            noSlip;                 // paredes quietas
+    }
+
+    frenteFondo
+    {
+        type            empty;                  // caso 2D
+    }
+}

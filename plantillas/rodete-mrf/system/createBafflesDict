@@ -1,0 +1,95 @@
+// CHAPAS SIN ESPESOR: createBaffles convierte en pared las caras de la malla que tocan estas superficies.
+// Sale una pared con dos lados, los dos en el mismo contorno. Coinciden con bordes de bloque: por eso salen rectas.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      createBafflesDict;
+}
+
+internalFacesOnly true;                 // no toques lo que ya es borde
+
+baffles
+{
+    // Cuatro aspas, de r = 20 a 50 mm. searchablePlate: una esquina y lo que mide; el 0 dice hacia dónde mira
+    aspa1
+    {
+        type        searchableSurface;
+        surface     searchablePlate;
+        origin      (0.02 0 -1);
+        span        (0.03 0 2);
+        owner       { name aspas; type wall; }
+        neighbour   { name aspas; type wall; }
+    }
+
+    aspa2
+    {
+        type        searchableSurface;
+        surface     searchablePlate;
+        origin      (0 0.02 -1);
+        span        (0 0.03 2);
+        owner       { name aspas; type wall; }
+        neighbour   { name aspas; type wall; }
+    }
+
+    aspa3
+    {
+        type        searchableSurface;
+        surface     searchablePlate;
+        origin      (-0.05 0 -1);
+        span        (0.03 0 2);
+        owner       { name aspas; type wall; }
+        neighbour   { name aspas; type wall; }
+    }
+
+    aspa4
+    {
+        type        searchableSurface;
+        surface     searchablePlate;
+        origin      (0 -0.05 -1);
+        span        (0 0.03 2);
+        owner       { name aspas; type wall; }
+        neighbour   { name aspas; type wall; }
+    }
+
+    // Cuatro deflectores en la pared del depósito, de r = 80 a 100 mm: evitan que el agua gire en bloque
+    deflector1
+    {
+        type        searchableSurface;
+        surface     searchablePlate;
+        origin      (0.08 0 -1);
+        span        (0.02 0 2);
+        owner       { name deflectores; type wall; }
+        neighbour   { name deflectores; type wall; }
+    }
+
+    deflector2
+    {
+        type        searchableSurface;
+        surface     searchablePlate;
+        origin      (0 0.08 -1);
+        span        (0 0.02 2);
+        owner       { name deflectores; type wall; }
+        neighbour   { name deflectores; type wall; }
+    }
+
+    deflector3
+    {
+        type        searchableSurface;
+        surface     searchablePlate;
+        origin      (-0.1 0 -1);
+        span        (0.02 0 2);
+        owner       { name deflectores; type wall; }
+        neighbour   { name deflectores; type wall; }
+    }
+
+    deflector4
+    {
+        type        searchableSurface;
+        surface     searchablePlate;
+        origin      (0 -0.1 -1);
+        span        (0 0.02 2);
+        owner       { name deflectores; type wall; }
+        neighbour   { name deflectores; type wall; }
+    }
+}

@@ -1,0 +1,29 @@
+#!/bin/sh
+# La malla que GIRA DE VERDAD, arrancando del congelado. Lanza antes ./Allrun.
+# Monta el caso en girando/: la misma malla, partida por el borde de la zona, y los ficheros de gira/.
+cd "${0%/*}" || exit 1
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+
+paso() { runApplication "$@" || { echo "FALLO en $*: mira su log"; exit 1; }; }
+
+t=$(foamListTimes -latestTime)                  # el último resultado del congelado
+[ -n "$t" ] || { echo "Falta el congelado: lanza antes ./Allrun"; exit 1; }
+[ -d girando ] && { echo "girando/ ya existe: bórralo o usa ./Allclean"; exit 1; }
+
+cp -r gira girando
+cp -r constant/polyMesh constant/physicalProperties constant/momentumTransport girando/constant/
+mkdir girando/constant/inicial
+for c in U p k omega nut; do cp "$t/$c" girando/constant/inicial/; done
+
+cd girando || exit 1
+paso createBaffles -overwrite                   # 1. abre la malla por la junta
+paso splitBaffles -overwrite                    # 2. separa los puntos de cada lado
+paso createNonConformalCouples -overwrite nonCouple1 nonCouple2     # 3. une los dos lados
+paso foamRun                                    # 4. calcula 10 vueltas
+
+# 5. Par medio de cada vuelta (240 pasos). Está bien cuando dos vueltas seguidas dan lo mismo Y los dos pares se compensan
+par() { tr -d '()' < "postProcessing/$1/0/forces.dat" | LC_ALL=C awk '!/^#/ { s += $10 + $13; if (++i % 240 == 0) { print s / 240; s = 0 } }'; }
+par parRodete > rodete.tmp; par parFijo > fijo.tmp
+paste rodete.tmp fijo.tmp | LC_ALL=C awk '{ printf "Vuelta %2d: rodete %.5f   lo fijo %.5f N·m\n", NR, $1, $2 }' | tee resultado.txt
+rm rodete.tmp fijo.tmp
+touch girando.foam

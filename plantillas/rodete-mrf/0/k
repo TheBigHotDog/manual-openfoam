@@ -1,0 +1,26 @@
+// ENERGÍA CINÉTICA TURBULENTA k, en m²/s². No hay entrada: es solo un valor de arranque.
+//   k = 1,5 (0,05 x u)², con u = 1,57 m/s en la punta del aspa  ->  0,01
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      k;
+}
+
+dimensions      [0 2 -2 0 0 0 0];
+
+internalField   uniform 0.01;
+
+boundaryField
+{
+    "(eje|aspas|deposito|deflectores)"
+    {
+        type            kqRWallFunction;
+        value           uniform 0.01;
+    }
+
+    frenteFondo
+    {
+        type            empty;                  // caso 2D
+    }
+}

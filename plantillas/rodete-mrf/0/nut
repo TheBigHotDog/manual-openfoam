@@ -1,0 +1,25 @@
+// VISCOSIDAD TURBULENTA nut, en m²/s. La calcula el modelo: aquí solo se elige la función de pared.
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      nut;
+}
+
+dimensions      [0 2 -1 0 0 0 0];
+
+internalField   uniform 0;
+
+boundaryField
+{
+    "(eje|aspas|deposito|deflectores)"
+    {
+        type            nutUSpaldingWallFunction;
+        value           uniform 0;
+    }
+
+    frenteFondo
+    {
+        type            empty;                  // caso 2D
+    }
+}

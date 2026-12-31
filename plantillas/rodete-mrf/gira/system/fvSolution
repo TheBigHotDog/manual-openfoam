@@ -1,0 +1,74 @@
+// CÓMO SE RESUELVEN LOS SISTEMAS DE ECUACIONES Y CUÁNDO SE PARA.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+
+solvers
+{
+    p
+    {
+        solver          GAMG;           // multimalla: lo habitual para la presión
+        smoother        GaussSeidel;
+        tolerance       1e-6;           // residuo al que deja de iterar...
+        relTol          0.01;
+    }
+
+    pFinal                              // la última vuelta de cada paso se apura más
+    {
+        $p;
+        relTol          0;
+    }
+
+    "pcorr.*"                           // corrige el caudal de cada cara al mover la malla
+    {
+        $p;
+        tolerance       1e-2;
+        relTol          0;
+    }
+
+    MeshPhi                             // lo mismo, para el movimiento de las caras
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-2;
+        relTol          0;
+    }
+
+    "(U|k|omega)"
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-7;
+        relTol          0.1;
+    }
+
+    "(U|k|omega)Final"
+    {
+        $U;
+        relTol          0;
+    }
+}
+
+PIMPLE                                  // bucle transitorio
+{
+    correctPhi          yes;            // las dos correcciones de la malla que se mueve
+    correctMeshPhi      yes;
+
+    nOuterCorrectors    2;              // vueltas completas en cada paso
+    nCorrectors         3;              // con 1, lo que traen los tutoriales, este caso diverge
+    nNonOrthogonalCorrectors 0;
+
+    pRefCell            0;
+    pRefValue           0;
+}
+
+relaxationFactors
+{
+    equations
+    {
+        ".*"            1;              // sin relajar: el paso de tiempo ya frena los cambios
+    }
+}

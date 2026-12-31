@@ -1,0 +1,20 @@
+// EL GIRO DE VERDAD: las celdas de la zona rotor dan vueltas. Sustituye a MRFProperties; NO pongas los dos.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      dynamicMeshDict;
+}
+
+mover
+{
+    type            motionSolver;
+    libs            ("libfvMeshMovers.so" "libfvMotionSolvers.so");
+    motionSolver    solidBody;              // la zona se mueve entera, sin deformarse
+    cellZone        rotor;
+
+    solidBodyMotionFunction rotatingMotion;
+    origin          (0 0 0);
+    axis            (0 0 1);
+    rpm             300;                    // las mismas que en MRFProperties
+}

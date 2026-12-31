@@ -1,0 +1,21 @@
+#!/bin/sh
+# La receta del caso, con el rodete CONGELADO (MRF, estacionario).
+# Después, si quieres que gire de verdad:  ./Allrun.gira
+cd "${0%/*}" || exit 1                          # trabaja siempre en la carpeta del caso
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"      # trae runApplication (hace falta el entorno cargado)
+
+# paso: ejecuta un programa, guarda su salida en log.PROGRAMA y se para si falla
+paso() { runApplication "$@" || { echo "FALLO en $*: mira su log"; exit 1; }; }
+
+paso blockMesh                                  # 1. malla, con la zona "rotor"
+paso createBaffles -overwrite                   # 2. pone las aspas y los deflectores
+paso checkMesh                                  # 3. la revisa
+paso foamRun                                    # 4. calcula
+
+# 5. Par medio de las últimas 500 iteraciones. En forces.dat: columnas 10 y 13, presión y rozamiento en z
+par() { tr -d '()' < "postProcessing/$1/0/forces.dat" | LC_ALL=C awk '!/^#/ { m[++i] = $10 + $13 } END { for (j = i - 499; j <= i; j++) s += m[j]; print s / 500 }'; }
+{   echo "Congelado. Par del rodete: $(par parRodete) N·m   Par en lo fijo: $(par parFijo) N·m"
+    LC_ALL=C awk -v m="$(par parRodete)" 'BEGIN { printf "Potencia = par x omega = %.4f W, para 10 mm de fondo\n", (m < 0 ? -m : m) * 31.416 }'
+} | tee resultado.txt
+
+touch rodete-mrf.foam                           # fichero vacío para abrir el caso con ParaView

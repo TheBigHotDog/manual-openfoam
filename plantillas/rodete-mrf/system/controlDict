@@ -1,0 +1,53 @@
+// EL MANDO DEL CÁLCULO, con el rodete congelado (estacionario).
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+
+application     foamRun;
+solver          incompressibleFluid;
+
+startFrom       latestTime;
+startTime       0;
+stopAt          endTime;
+endTime         3000;           // iteraciones
+deltaT          1;
+
+writeControl    timeStep;
+writeInterval   500;
+purgeWrite      2;
+writeFormat     ascii;
+writePrecision  8;
+writeCompression off;
+timeFormat      general;
+timePrecision   6;
+
+runTimeModifiable true;
+
+functions
+{
+    #includeFunc residuals(name=residuals, fields=(p U k omega))
+    #includeFunc yPlus
+
+    // El PAR, en N·m, de lo que gira y de lo que está quieto. Cuando se asienta, uno compensa al otro
+    parRodete
+    {
+        type            forces;
+        libs            ("libforces.so");
+        writeControl    timeStep;
+        writeInterval   1;
+        log             no;
+        patches         (eje aspas);
+        rho             rhoInf;         // incompresible: la densidad se da aquí
+        rhoInf          1000;           // agua
+        CofR            (0 0 0);        // un punto del eje: el par se mide respecto a él
+    }
+
+    parFijo
+    {
+        $parRodete;
+        patches         (deposito deflectores);
+    }
+}

@@ -1,0 +1,25 @@
+// LA JUNTA: abre la malla por el círculo de r = 60 mm, entre la zona que gira y la fija.
+// Después, createNonConformalCouples une los dos lados aunque sus caras no coincidan.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      createBafflesDict;
+}
+
+internalFacesOnly true;                 // no toques lo que ya es borde
+
+baffles
+{
+    nonCouple                           // este nombre será el del GRUPO: en los campos basta una entrada "nonCouple"
+    {
+        type        searchableSurface;
+        surface     searchableCylinder;
+        point1      (0 0 -1);
+        point2      (0 0 1);
+        radius      0.06;               // el radio del borde de la zona en blockMeshDict
+
+        owner       { name nonCouple1; type patch; }
+        neighbour   { name nonCouple2; type patch; }
+    }
+}

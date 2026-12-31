@@ -1,0 +1,19 @@
+// omega con la malla que gira. Parte del resultado del congelado: Allrun.gira lo copia en constant/inicial.
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      omega;
+}
+
+#include "../constant/inicial/omega"             // unidades, valores de dentro y contornos del congelado
+
+boundaryField                                   // lo de aquí se suma a lo anterior o lo sustituye
+{
+    #includeEtc "caseDicts/setConstraintTypes"  // los contornos que crea la junta, y empty
+
+    nonCouple                                   // los dos lados de la junta
+    {
+        type            zeroGradient;
+    }
+}
