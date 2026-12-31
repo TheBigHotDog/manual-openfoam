@@ -1,0 +1,11 @@
+// EL FLUIDO: aire a unos 20 °C.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      physicalProperties;
+}
+
+viscosityModel  constant;
+
+nu              [0 2 -1 0 0 0 0] 1.5e-05;       // m²/s

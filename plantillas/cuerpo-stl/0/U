@@ -1,0 +1,47 @@
+// VELOCIDAD, en m/s.
+FoamFile
+{
+    format      ascii;
+    class       volVectorField;
+    object      U;
+}
+
+dimensions      [0 1 -1 0 0 0 0];
+
+internalField   uniform (40 0 0);
+
+boundaryField
+{
+    entrada
+    {
+        type            fixedValue;
+        value           uniform (40 0 0);       // 40 m/s (144 km/h). Si la cambias, cambia magUInf en system/controlDict
+    }
+
+    salida
+    {
+        type            inletOutlet;            // sale libre; si algo vuelve, entra con 0
+        inletValue      uniform (0 0 0);
+        value           uniform (40 0 0);
+    }
+
+    lejos
+    {
+        type            slip;                   // el lado y el techo no frenan
+    }
+
+    suelo
+    {
+        type            noSlip;                 // suelo quieto, como en el túnel de viento
+    }
+
+    "cuerpo_.*"                                 // las cuatro partes del coche
+    {
+        type            noSlip;
+    }
+
+    simetria
+    {
+        type            symmetryPlane;
+    }
+}

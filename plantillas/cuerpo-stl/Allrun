@@ -1,0 +1,33 @@
+#!/bin/sh
+# La receta del caso.   ./Allrun      en 1 núcleo
+#                       ./Allrun 4    en 4 núcleos
+cd "${0%/*}" || exit 1                          # trabaja siempre en la carpeta del caso
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"      # trae runApplication y runParallel (hace falta el entorno cargado)
+n=${1:-1}
+
+# paso: ejecuta un programa, guarda su salida en log.PROGRAMA y se para si falla
+paso() { runApplication "$@" || { echo "FALLO en $*: mira su log"; exit 1; }; }
+calcula() {
+    if [ "$n" -gt 1 ]; then runParallel "$@"; else runApplication "$@"; fi || { echo "FALLO en $*: mira su log"; exit 1; }
+}
+
+paso surfaceCheck constant/geometry/cuerpo.stl  # 1. el STL: medidas, si está cerrado y qué partes tiene
+paso blockMesh                                  # 2. malla de fondo
+paso surfaceFeatures                            # 3. aristas vivas del STL
+paso snappyHexMesh -overwrite                   # 4. la malla de verdad
+paso checkMesh                                  # 5. la revisa
+
+if [ "$n" -gt 1 ]; then                         # 6. la reparte, si hay varios núcleos
+    foamDictionary system/decomposeParDict -entry numberOfSubdomains -set "$n" > /dev/null
+    paso decomposePar
+fi
+calcula potentialFoam                           # 7. primer campo de velocidades: arranca más suave
+calcula foamRun                                 # 8. calcula
+[ "$n" -gt 1 ] && paso reconstructPar -latestTime
+
+# 9. Cd: la media de las últimas 200 iteraciones y cuánto se mueve en ellas
+LC_ALL=C awk '!/^#/ { c[++i] = $3 } END { for (j = i - 199; j <= i; j++) { s += c[j]; if (j == i - 199 || c[j] < a) a = c[j]; if (c[j] > b) b = c[j] }
+     printf "Cd = %.3f (entre %.3f y %.3f en las últimas 200 iteraciones)\n", s / 200, a, b }' \
+    postProcessing/coeficientes/0/forceCoeffs.dat | tee resultado.txt
+
+touch cuerpo-stl.foam                           # fichero vacío para abrir el caso con ParaView

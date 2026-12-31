@@ -1,0 +1,11 @@
+// ARISTAS VIVAS: sin este paso, snappyHexMesh redondea los cantos.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      surfaceFeaturesDict;
+}
+
+surfaces        ("cuerpo.stl");         // de constant/geometry
+
+includedAngle   150;                    // es arista si las dos caras forman menos de 150 grados

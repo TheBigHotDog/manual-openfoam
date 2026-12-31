@@ -1,0 +1,63 @@
+// CÓMO SE RESUELVEN LOS SISTEMAS DE ECUACIONES Y CUÁNDO SE PARA.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+
+solvers
+{
+    p
+    {
+        solver          GAMG;           // multimalla: lo habitual para la presión
+        smoother        GaussSeidel;
+        tolerance       1e-7;           // residuo al que deja de iterar...
+        relTol          0.05;           // ...o al bajar al 5 % del que tenía al empezar
+    }
+
+    Phi                                 // lo usa potentialFoam
+    {
+        $p;
+        relTol          0.01;
+    }
+
+    "(U|k|omega)"
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-8;
+        relTol          0.1;
+    }
+}
+
+potentialFlow                           // potentialFoam: primer campo de velocidades, sin turbulencia
+{
+    nNonOrthogonalCorrectors 5;
+}
+
+SIMPLE                                  // bucle estacionario: una vuelta por iteración
+{
+    consistent      no;                 // yes sería SIMPLEC, que pide otra relajación
+    nNonOrthogonalCorrectors 0;         // 1 si la malla te sale peor (más de 65 grados)
+
+    residualControl                     // se para antes si TODOS bajan de aquí. Un cuerpo romo no suele llegar: mira Cd
+    {
+        p               1e-4;
+        U               1e-5;
+        "(k|omega)"     1e-5;
+    }
+}
+
+relaxationFactors                       // qué parte del cambio se aplica en cada iteración
+{
+    fields
+    {
+        p               0.3;
+    }
+    equations
+    {
+        U               0.7;
+        "(k|omega)"     0.6;
+    }
+}

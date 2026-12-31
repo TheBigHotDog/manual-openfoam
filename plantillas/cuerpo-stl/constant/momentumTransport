@@ -1,0 +1,16 @@
+// EL MODELO DE TURBULENCIA.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      momentumTransport;
+}
+
+simulationType  RAS;            // se calcula el flujo medio y la turbulencia se modela entera
+
+RAS
+{
+    model           kOmegaSST;  // dos ecuaciones (k y omega); el habitual si hay separación
+    turbulence      on;         // off lo dejaria sin resolver k y omega
+    printCoeffs     on;         // escribe en el log las constantes del modelo
+}

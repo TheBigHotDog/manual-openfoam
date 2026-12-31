@@ -1,0 +1,43 @@
+// EL FILTRO: una zona de celdas que frena el fluido lo mismo que la pieza real, sin mallarla.
+//
+//   Lo que pierde:   Δp/ρ = (ν d u + ½ f u²) L        u: velocidad superficial; L: espesor de la zona
+//
+//   De una K conocida (Δp = K ½ρu²):        f = K / L,          d = 0
+//   De una K que baja con la velocidad:     K = a + b/u   ->   f = a / L,   d = ½ b / (ν L)
+//
+//   Aquí K = 10 y L = 0,05 m   ->   f = 10 / 0,05 = 200 1/m   ->   Δp/ρ = 10 · ½ · 2² = 20 m²/s²
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      fvModels;
+}
+
+filtro                                          // nombre libre
+{
+    type            explicitPorositySource;
+
+    explicitPorositySourceCoeffs
+    {
+        select          cellZone;               // en qué celdas actúa...
+        cellZone        filtro;                 // ...el nombre que lleva el bloque en blockMeshDict
+
+        type            DarcyForchheimer;
+        d               (0 0 0);                // parte que crece con u, en 1/m²; un valor por eje
+        f               (200 -1000 -1000);      // parte que crece con u², en 1/m. ES LO QUE CAMBIARÁS PRIMERO
+                                                // -1000: mil veces la mayor (de lado casi no pasa: placa, panal)
+                                                // en una espuma, igual en todas: (200 200 200)
+
+        coordinateSystem                        // los tres ejes de d y f
+        {
+            type        cartesian;
+            origin      (0 0 0);
+            coordinateRotation
+            {
+                type    axesRotation;
+                e1      (1 0 0);                // eje 1: el que cruza el filtro. Si está inclinado, gira esto
+                e2      (0 1 0);
+            }
+        }
+    }
+}

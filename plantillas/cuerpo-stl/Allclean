@@ -1,0 +1,7 @@
+#!/bin/sh
+# Deja el caso como al copiarlo. No toca constant/geometry/cuerpo.stl.
+cd "${0%/*}" || exit 1
+. "$WM_PROJECT_DIR/bin/tools/CleanFunctions"
+
+cleanCase
+rm -rf 0/uniform 0/yPlus resultado.txt constant/extendedFeatureEdgeMesh constant/geometry/*.eMesh

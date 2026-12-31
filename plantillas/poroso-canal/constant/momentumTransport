@@ -1,0 +1,10 @@
+// SIN MODELO DE TURBULENCIA: con entrada uniforme y paredes que no frenan no hay nada que la produzca.
+// En tu caso pon aquí el modelo que toque; constant/fvModels no cambia.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      momentumTransport;
+}
+
+simulationType  laminar;

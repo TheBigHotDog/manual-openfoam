@@ -1,0 +1,37 @@
+// VELOCIDAD, en m/s. Entra uniforme y las paredes no frenan: así toda la pérdida es del filtro.
+FoamFile
+{
+    format      ascii;
+    class       volVectorField;
+    object      U;
+}
+
+dimensions      [0 1 -1 0 0 0 0];
+
+internalField   uniform (2 0 0);
+
+boundaryField
+{
+    entrada
+    {
+        type            fixedValue;
+        value           uniform (2 0 0);        // u: la velocidad SUPERFICIAL (caudal / área del canal)
+    }
+
+    salida
+    {
+        type            inletOutlet;            // sale libre; si algo vuelve, entra con 0
+        inletValue      uniform (0 0 0);
+        value           uniform (2 0 0);
+    }
+
+    paredes
+    {
+        type            slip;                   // sin rozamiento: en tu caso serán noSlip
+    }
+
+    frenteFondo
+    {
+        type            empty;                  // caso 2D
+    }
+}

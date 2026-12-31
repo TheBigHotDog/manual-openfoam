@@ -1,0 +1,35 @@
+// PRESIÓN CINEMÁTICA p/rho, en m²/s². Para pasarla a Pa, multiplica por la densidad (aire: 1,2).
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      p;
+}
+
+dimensions      [0 2 -2 0 0 0 0];
+
+internalField   uniform 0;
+
+boundaryField
+{
+    entrada
+    {
+        type            zeroGradient;           // sube lo que haga falta para vencer el filtro
+    }
+
+    salida
+    {
+        type            fixedValue;             // la referencia
+        value           uniform 0;
+    }
+
+    paredes
+    {
+        type            zeroGradient;
+    }
+
+    frenteFondo
+    {
+        type            empty;
+    }
+}

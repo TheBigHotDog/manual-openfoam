@@ -1,0 +1,45 @@
+// ENERGÍA CINÉTICA TURBULENTA k, en m²/s².
+//   Aire tranquilo, intensidad del 0,5 %:   k = 1,5 (0,005 x 40)² = 0,06
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      k;
+}
+
+dimensions      [0 2 -2 0 0 0 0];
+
+internalField   uniform 0.06;
+
+boundaryField
+{
+    entrada
+    {
+        type            turbulentIntensityKineticEnergyInlet;
+        intensity       0.005;                  // 0,5 %: túnel de viento o aire libre en calma
+        value           uniform 0.06;
+    }
+
+    salida
+    {
+        type            inletOutlet;
+        inletValue      uniform 0.06;
+        value           uniform 0.06;
+    }
+
+    lejos
+    {
+        type            slip;
+    }
+
+    "(suelo|cuerpo_.*)"
+    {
+        type            kqRWallFunction;
+        value           uniform 0.06;
+    }
+
+    simetria
+    {
+        type            symmetryPlane;
+    }
+}

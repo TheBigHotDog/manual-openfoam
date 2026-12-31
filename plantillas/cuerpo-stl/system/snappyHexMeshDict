@@ -1,0 +1,107 @@
+// LA MALLA ALREDEDOR DEL STL.  Tamaño de celda en el nivel n = 0,16 m / 2^n:
+//   nivel 0: 160 mm    1: 80    2: 40    3: 20    4: 10    5: 5 mm
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      snappyHexMeshDict;
+}
+
+castellatedMesh true;           // 1. parte celdas y quita las de dentro del coche
+snap            true;           // 2. pega la malla a la superficie
+addLayers       true;           // 3. capas finas junto a la pared. Si algo sale mal, empieza con false
+
+geometry
+{
+    cuerpo                      // los contornos serán cuerpo_morro, cuerpo_costados, cuerpo_luneta y cuerpo_trasera
+    {
+        type    triSurfaceMesh;
+        file    "cuerpo.stl";   // si viene en milímetros, añade:  scale 0.001;
+    }
+    cerca                       // cajas para refinar el aire
+    {
+        type    searchableBox;
+        min     (-0.25 -1 -1);
+        max     (1.75 0.35 0.48);
+    }
+    estela
+    {
+        type    searchableBox;
+        min     (-0.6 -1 -1);
+        max     (3.5 0.6 0.75);
+    }
+}
+
+castellatedMeshControls
+{
+    maxLocalCells           2000000;
+    maxGlobalCells          8000000;
+    minRefinementCells      0;
+    nCellsBetweenLevels     3;          // celdas de cada tamaño antes de pasar al siguiente
+
+    features
+    (
+        { file "cuerpo.eMesh"; level 4; }       // las aristas que sacó surfaceFeatures
+    );
+
+    refinementSurfaces
+    {
+        cuerpo
+        {
+            level       (4 4);          // mínimo y máximo (el máximo, donde hay mucha curva). LO PRIMERO QUE CAMBIARÁS
+            patchInfo { type wall; }
+        }
+    }
+    resolveFeatureAngle     30;
+
+    refinementRegions
+    {
+        cerca   { mode inside; level 3; }
+        estela  { mode inside; level 2; }
+    }
+
+    insidePoint             (-1.0123 1.0317 1.0231);    // un punto del aire, que no caiga en una cara de celda
+    allowFreeStandingZoneFaces true;
+}
+
+snapControls
+{
+    nSmoothPatch            3;
+    tolerance               2.0;
+    nSolveIter              50;
+    nRelaxIter              5;
+    nFeatureSnapIter        10;
+    implicitFeatureSnap     false;
+    explicitFeatureSnap     true;       // usa las aristas de surfaceFeatures
+    multiRegionFeatureSnap  false;
+}
+
+addLayersControls
+{
+    relativeSizes           true;       // los gruesos de abajo son fracciones de la celda de al lado
+    layers
+    {
+        "cuerpo_.*" { nSurfaceLayers 3; }
+    }
+    expansionRatio          1.2;
+    finalLayerThickness     0.3;        // la de fuera: 0,3 x 10 mm = 3 mm. La de pared sale de 2 mm: y+ en torno a 100
+    minThickness            0.1;
+    nGrow                   0;
+    featureAngle            100;
+    nRelaxIter              5;
+    nSmoothSurfaceNormals   1;
+    nSmoothNormals          3;
+    nSmoothThickness        10;
+    maxFaceThicknessRatio   0.5;
+    maxThicknessToMedialRatio 0.6;
+    minMedialAxisAngle      90;
+    nBufferCellsNoExtrude   0;
+    nLayerIter              50;
+}
+
+meshQualityControls
+{
+    #includeEtc "caseDicts/mesh/generation/meshQualityDict"     // límites de calidad, los de serie
+}
+
+mergeTolerance 1e-6;

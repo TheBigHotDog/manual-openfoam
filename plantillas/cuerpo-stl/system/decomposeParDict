@@ -1,0 +1,11 @@
+// REPARTO EN PARALELO. El número de trozos lo pone Allrun.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      decomposeParDict;
+}
+
+numberOfSubdomains 4;
+
+method          scotch;         // reparte solo, sin decirle cómo cortar

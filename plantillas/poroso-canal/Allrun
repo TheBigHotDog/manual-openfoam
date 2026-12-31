@@ -1,0 +1,18 @@
+#!/bin/sh
+# La receta del caso: qué programas se ejecutan y en qué orden.
+cd "${0%/*}" || exit 1                          # trabaja siempre en la carpeta del caso
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"      # trae runApplication (hace falta el entorno cargado)
+
+# runApplication guarda la salida en log.PROGRAMA y se salta el paso si ese log ya existe.
+# paso() añade que el Allrun se pare si algo falla.
+paso() { runApplication "$@" || { echo "FALLO en $*: mira su log"; exit 1; }; }
+
+paso blockMesh                                  # 1. malla, con la zona "filtro"
+paso checkMesh                                  # 2. la revisa
+paso foamRun                                    # 3. calcula. log.foamRun dice cuántas celdas ha cogido el filtro
+
+# 4. Lo que ha salido contra lo que tenía que salir
+LC_ALL=C awk '!/^#/ { p = $2 } END { printf "Pérdida: %.4f m2/s2   (a mano: 10 x 2^2 / 2 = 20)\n", p }' \
+    postProcessing/perdida/0/fieldValueDelta.dat | tee resultado.txt
+
+touch poroso-canal.foam                         # fichero vacío para abrir el caso con ParaView

@@ -1,0 +1,46 @@
+// FRECUENCIA DE LA TURBULENCIA omega, en 1/s.
+//   En corriente libre se elige la viscosidad turbulenta que trae el aire: aquí, 10 veces la suya.
+//   omega = k / (10 nu) = 0,06 / (10 x 1,5e-5) = 400
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      omega;
+}
+
+dimensions      [0 0 -1 0 0 0 0];
+
+internalField   uniform 400;
+
+boundaryField
+{
+    entrada
+    {
+        type            fixedValue;
+        value           uniform 400;
+    }
+
+    salida
+    {
+        type            inletOutlet;
+        inletValue      uniform 400;
+        value           uniform 400;
+    }
+
+    lejos
+    {
+        type            slip;
+    }
+
+    "(suelo|cuerpo_.*)"
+    {
+        type            omegaWallFunction;
+        blended         true;
+        value           uniform 400;
+    }
+
+    simetria
+    {
+        type            symmetryPlane;
+    }
+}

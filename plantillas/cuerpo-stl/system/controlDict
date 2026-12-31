@@ -1,0 +1,69 @@
+// EL MANDO DEL CÁLCULO.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+
+application     foamRun;
+solver          incompressibleFluid;
+
+startFrom       latestTime;
+startTime       0;
+stopAt          endTime;
+endTime         800;            // iteraciones
+deltaT          1;
+
+writeControl    timeStep;
+writeInterval   200;
+purgeWrite      2;
+writeFormat     ascii;
+writePrecision  8;
+writeCompression off;
+timeFormat      general;
+timePrecision   6;
+
+runTimeModifiable true;
+
+functions
+{
+    #includeFunc residuals(name=residuals, fields=(p U k omega))
+    #includeFunc yPlus
+
+    // Resistencia (Cd) y sustentación (Cl) del coche en cada iteración
+    coeficientes
+    {
+        type            forceCoeffs;
+        libs            ("libforces.so");
+        writeControl    timeStep;
+        writeInterval   1;
+        log             no;
+
+        patches         ("cuerpo_.*");
+        rho             rhoInf;         // incompresible: la densidad se da aquí
+        rhoInf          1.2;
+
+        magUInf         40;             // la velocidad de la entrada
+        Aref            0.056016;       // área frontal de MEDIO coche: 0,389 x 0,288 / 2
+        lRef            1.044;          // largo: solo cuenta para el momento
+        dragDir         (1 0 0);
+        liftDir         (0 0 1);
+        CofR            (0.522 0 0);
+        pitchAxis       (0 1 0);
+    }
+
+    // La resistencia separada por partes, en N (de medio coche)
+    fuerzaTrasera
+    {
+        type            forces;
+        libs            ("libforces.so");
+        writeControl    timeStep;
+        writeInterval   10;
+        log             no;
+        patches         (cuerpo_luneta cuerpo_trasera);
+        rho             rhoInf;
+        rhoInf          1.2;
+        CofR            (0 0 0);
+    }
+}
