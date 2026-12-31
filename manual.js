@@ -57,6 +57,10 @@ const codigo = (txt, leng, titulo) => el("div", { class: "cod" },
 
 /* ---- Markdown */
 const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/* Fórmulas: $…$ y $$…$$, solo en los textos «A fondo» (en el resto, $ es de las variables de OpenFOAM). Se pintan con MathML, que ya trae el navegador. */
+let conMat = false;
+const matReg = (n, nivel, re, bl) => ({ name: n, level: nivel, start: s => { if (!conMat) return; const i = s.search(bl ? /\n\$\$/ : /\$/); return i < 0 ? undefined : i; }, tokenizer(s) { const m = conMat && re.exec(s); return m ? { type: n, raw: m[0], tex: m[1].trim() } : undefined; }, renderer: t => `<span class="mat${bl ? " mb" : ""}" data-x="${encodeURIComponent(t.tex)}"></span>` });
+marked.use({ extensions: [matReg("matB", "block", /^\$\$([\s\S]+?)\$\$(?:\n|$)/, true), matReg("matL", "inline", /^\$(?!\s)([^$\n]+?)\$(?![\w])/)] });
 marked.use({ gfm: true, renderer: {
   code: (c, info) => { const [, l, t] = /^(\S*)(?:.*?title="([^"]*)")?/.exec(info || ""); return `<pre data-l="${esc(l || "")}" data-t="${esc(t || "")}">${esc(c)}</pre>`; },
   html: h => esc(typeof h === "string" ? h : h.text),
@@ -69,9 +73,10 @@ function figura(id, pie, escala) {
   if (svg) f.firstChild.innerHTML = svg;
   return f;
 }
-function prosa(md, base) {
+function prosa(md, base, mat) {
   const n = el("div", { class: "prosa" });
-  n.innerHTML = DOMPurify.sanitize(marked.parse(md || ""));
+  conMat = !!mat; try { n.innerHTML = DOMPurify.sanitize(marked.parse(md || "")); } finally { conMat = false; }
+  for (const x of n.querySelectorAll(".mat")) { const tex = decodeURIComponent(x.dataset.x); katex.render(tex, x, { output: "mathml", displayMode: x.classList.contains("mb"), throwOnError: false }); if (x.classList.contains("mb")) x.tabIndex = 0; }
   for (const p of n.querySelectorAll("pre")) p.replaceWith(codigo(p.textContent.replace(/\n$/, ""), p.dataset.l, p.dataset.t));
   for (const t of n.querySelectorAll("table")) { const c = el("div", { class: "tabla", tabindex: "0" }); t.replaceWith(c); c.append(t); }
   for (const b of n.querySelectorAll("blockquote")) {
@@ -188,7 +193,7 @@ function pestanas(xs, n, tit, elegida, alElegir) {         // ficheros a la izqu
   if (xs.length) pon(Math.max(0, elegida || 0));
   return el("section", { class: "bq c12 conf" }, tabs, der);
 }
-function ficha(cid, id) {
+function ficha(cid, id, ver) {
   const C = M.catalogos[cid], f = C && C.fichas.find(x => x.id === id); if (!f) return nada();
   const rot = x => C.titular ? x[C.titular] : x.id, t = temaCat(cid), E = ESTADO[cid]; let n = 0; const N = () => ++n;
   document.title = rot(f) + " · Manual de OpenFOAM";
@@ -197,13 +202,26 @@ function ficha(cid, id) {
   const abajo = [(f.pasos || []).length || f.tutorial ? ["Qué más hay que tocar", el("ol", {}, (f.pasos || []).map(x => el("li", {}, enLinea(x)))), f.tutorial && el("p", { class: "tut" }, "Tutorial que lo usa: ", el("code", { text: "$FOAM_TUTORIALS/" + f.tutorial.replace(/^.*tutorials\//, "") }))] : null,
     fs.length ? ["Fallos típicos", el("ul", { class: "fa" }, fs.map(x => el("li", {}, el("a", { href: "#/fallos/" + x.id }, llana(x.sintoma)))))] : null,
     pars.length ? ["Parecidas", el("div", { class: "pars" }, pars.map(x => el("a", { class: "par", href: `#/catalogo/${cid}/${x.id}` }, el("b", { text: rot(x) }), el("small", { text: llana(x.que) }))))] : null].filter(Boolean);
-  return el("div", { class: "pag" }, el("div", { class: "cabf" }, el("p", { class: "miga" }, t && el("a", { href: "#/tema/" + t.id, text: t.titulo }), " / " + f.grupo),
+  const yo = `#/catalogo/${cid}/${id}`, hondo = ver === "a-fondo" && f.fondo;
+  const cab = [el("div", { class: "cabf" }, el("p", { class: "miga" }, t && el("a", { href: "#/tema/" + t.id, text: t.titulo }), " / " + f.grupo),
       el("div", {}, el("h1", { text: rot(f) }), el("p", { class: "res" }, enLinea(f.que))), el("p", { class: "datos" }, datos.map((x, i) => el("span", { class: i === 0 && f.destacada && "si", text: x })))),
+    f.fondo && el("nav", { class: "dospes", "aria-label": "Vistas de la ficha" }, el("a", { href: yo, "aria-current": !hondo && "page", text: "Ficha" }), el("a", { href: yo + "/a-fondo", "aria-current": hondo && "page", text: "A fondo" }))];
+  if (hondo) { document.title = rot(f) + " a fondo · Manual de OpenFOAM"; return el("div", { class: "pag" }, cab, aFondo(f, yo.slice(2) + "/a-fondo", pars.filter(x => x.fondo), cid, rot, ps)); }
+  return el("div", { class: "pag" }, cab,
     el("div", { class: "rej" }, bloque("c4", N(), "Qué hace", el("p", {}, enLinea(f.como))), bloque("c4", N(), "Ventajas", lista(f.ventajas || [], "pro")), bloque("c4", N(), "Inconvenientes", lista(f.inconvenientes || [], "con")),
       bloque("c6", N(), "Cuándo sí", el("p", {}, enLinea(f.usar))), bloque("c6", N(), "Cuándo no", el("p", {}, enLinea(f.evitar))),
       (f.configurar || []).length > 0 && pestanas(f.configurar, N(), "Configurar"),
       abajo.map(([tit, ...h], i) => bloque(abajo.length === 1 ? "c12" : abajo.length === 2 ? "c6" : ["c5", "c4", "c3"][i], N(), tit, ...h))),
     el("p", { class: "ir" }, el("button", { type: "button", text: "Comparar con otras", onclick: () => { const e = ESTADO[cid] ||= { f: {}, dec: -1, todas: false, masDec: false, cmp: [] }; if (!e.cmp.includes(f.id)) e.cmp = [f.id, ...e.cmp].slice(0, 2); location.hash = "#/tema/" + t.id; } }), ps.map(p => el("a", { class: "bot", href: "#/" + p.ruta, text: p.titulo }))));
+}
+
+/* ---- «A fondo»: el texto largo de una ficha (afondo/CATALOGO/ID.md), con su índice al lado */
+function aFondo(f, base, pars, cid, rot, ps) {
+  const c = prosa(f.fondo, base, true), hs = [...c.querySelectorAll("h2")];
+  hs.forEach((h, i) => { h.prepend(el("i", { text: i + 1 })); });
+  return el("div", { class: "dos" }, el("nav", { class: "bq saltos", "aria-label": "Apartados" }, el("h2", { text: "Ir a" }), hs.map((h, i) => el("a", { href: `#/${base}/${h.id.slice(2)}`, "data-s": h.id, onclick: () => h.scrollIntoView({ behavior: quieto.matches ? "auto" : "smooth" }) }, el("i", { text: i + 1 }), el("span", { text: h.dataset.t }))),
+      pars.length > 0 && [el("h2", { class: "otras", text: "Otras a fondo" }), pars.map(x => el("a", { href: `#/catalogo/${cid}/${x.id}/a-fondo` }, el("i", { text: "→" }), el("span", { text: rot(x) })))]),
+    el("article", {}, el("section", { class: "bq hondo" }, c), ps.length > 0 && el("p", { class: "ir" }, ps.map(p => el("a", { class: "bot", href: "#/" + p.ruta, text: p.titulo })))));
 }
 
 /* ---- página: lo esencial arriba, apartados que se pliegan */
@@ -333,13 +351,14 @@ function trozos(md) {                                      // corta por ## sin c
 }
 function indexar() {
   const limpia = t => t.replace(/```[^\n]*\n?/g, "\n").replace(/\]\([^)]*\)/g, "]").replace(/[*`>|\[\]]|!(?=[A-Z]+\n)/g, " ").replace(/\s+/g, " ");
-  const I = [], pon = (tipo, h, t, sub, x, peso) => { const c = limpia(x); I.push({ tipo, h, t, sub, x: c, lt: llano(t), ls: llano(sub), lx: llano(c), peso }); };
+  const I = [], pon = (tipo, h, t, sub, x, peso) => { const c = limpia(x); I.push({ tipo, h, t, sub, x: c, lt: llano(t), lp: llano(t.replace(/([a-z0-9])(?=[A-Z])/g, "$1 ")), ls: llano(sub), lx: llano(c), peso }); };
   for (const [cid, C] of Object.entries(M.catalogos)) for (const f of C.fichas) pon("opción", `#/catalogo/${cid}/${f.id}`, C.titular ? f[C.titular] : f.id, C.titulo, [f.id, f.nombre, f.que, f.como, ...(f.ventajas || []), ...(f.inconvenientes || []), f.usar, f.evitar].join(" "), f.destacada ? 3 : 2);
   for (const t of TEMAS) pon("tema", "#/tema/" + t.id, t.pregunta || t.titulo, "Temas", [t.titulo, t.que, ...(t.catalogos || []).map(c => M.catalogos[c] ? M.catalogos[c].pregunta + " elegir configurar comparar" : "")].join(" "), 3);
   for (const p of PAGS) trozos(p.texto).forEach((tr, i) => {
     const m = /^## (.+)\n?/.exec(tr), tit = m && llana(m[1]);
     pon("guía", "#/" + p.ruta + (m ? "/" + slug(tit) : ""), m ? p.titulo + " · " + tit : p.titulo, p.sec.titulo, (i ? "" : p.resumen + " " + p.etiquetas + " ") + tr.slice(m ? m[0].length : 0), i ? 1 : 2);
   });
+  for (const [cid, C] of Object.entries(M.catalogos)) for (const f of C.fichas) if (f.fondo) pon("a fondo", `#/catalogo/${cid}/${f.id}/a-fondo`, C.titular ? f[C.titular] : f.id, C.titulo, f.fondo.replace(/\$\$[\s\S]*?\$\$/g, " "), .8);
   for (const a of M.arbol) pon("archivo", "#/arbol/" + a.ruta, a.ruta, "Qué hace cada archivo", [a.que, a.cuando, a.detalle, ...(a.claves || []).map(c => c.k + ": " + c.v + ".")].join(" "), 2);
   for (const f of M.fallos) pon("fallo", "#/fallos/" + f.id, llana(f.sintoma), "Fallos", [f.mensaje, f.causa, f.arreglo].join(" "), 1.2);
   for (const g of M.glosario) pon("término", "#/glosario", g.termino, "Glosario", g.def, 1.2);
@@ -367,7 +386,7 @@ function encuentra(q) {
   let r = pal.length ? INDICE.map(e => {
     let n = 0, hay = 0;
     res.forEach(([ex, raiz], i) => {
-      const t = cuantas(e.lt, ex) ? 1 : cuantas(e.lt, raiz) ? .6 : 0, s = cuantas(e.ls, ex) || cuantas(e.ls, raiz) ? 1 : 0, v = Math.min(cuantas(e.lx, ex) || .4 * cuantas(e.lx, raiz), 6);
+      const t = cuantas(e.lt, ex) || cuantas(e.lp, ex) ? 1 : cuantas(e.lt, raiz) ? .6 : 0, s = cuantas(e.ls, ex) || cuantas(e.ls, raiz) ? 1 : 0, v = Math.min(cuantas(e.lx, ex) || .4 * cuantas(e.lx, raiz), 6);
       if (t || s || v) hay++;
       n += t * 14 + s * 5 + v + (e.lt === pal[i] ? 20 : 0);
     });
@@ -406,14 +425,14 @@ $("temas").append(...TEMAS.map((t, i) => el("a", { href: "#/tema/" + t.id, "data
 let antes = null, vigia = null;
 function ir() {
   let r; try { r = decodeURIComponent(location.hash.replace(/^#\/?/, "")); } catch (e) { r = ""; }
-  const [a, b, ...c] = r.split("/"), resto = r.slice(a.length + 1), pr = $("principal"), p = porRuta.get(a + "/" + b), base = p ? p.ruta : a === "fallos" ? "fallos/" + (b || "") : r;
+  const [a, b, ...c] = r.split("/"), resto = r.slice(a.length + 1), pr = $("principal"), p = porRuta.get(a + "/" + b), base = p ? p.ruta : a === "catalogo" ? r.split("/").slice(0, 4).join("/") : a === "fallos" ? "fallos/" + (b || "") : r;
   const nueva = !p && b && (M.rutas[r] || M.rutas[a + "/" + b] && [M.rutas[a + "/" + b], ...c].join("/"));    // enlaces guardados de antes de reordenar el manual
   if (nueva) { location.replace("#/" + nueva); return; }
   if (base !== antes) {
     const otra = antes === null || antes.split("/").slice(0, a === "plantillas" ? 2 : 1).join() !== base.split("/").slice(0, a === "plantillas" ? 2 : 1).join() || p || a === "catalogo" || a === "tema";
     const cambia = () => {
       const rama = document.querySelector(".rama"), alt = rama && rama.scrollTop;
-      pr.replaceChildren(p ? pagina(p) : !r ? portada() : a === "tema" ? tema(b) : a === "catalogo" ? ficha(b, c.join("/")) : a === "arbol" ? arbol(resto) : a === "fallos" ? fallos(b) : a === "plantillas" ? plantillas(resto) : a === "glosario" ? glosario() : a === "buscar" ? buscar(resto) : nada());
+      pr.replaceChildren(p ? pagina(p) : !r ? portada() : a === "tema" ? tema(b) : a === "catalogo" ? ficha(b, c[0], c[1]) : a === "arbol" ? arbol(resto) : a === "fallos" ? fallos(b) : a === "plantillas" ? plantillas(resto) : a === "glosario" ? glosario() : a === "buscar" ? buscar(resto) : nada());
       if (!otra && a === "arbol") { const x = document.querySelector(".rama"); if (x) x.scrollTop = alt; }
     };
     cambia(); antes = base;
@@ -423,8 +442,9 @@ function ir() {
     for (const x of $("consulta").children) ["#/" + a, "#/" + base].includes(x.getAttribute("href")) ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current");
     if (vigia) vigia.disconnect();
     if (p) { vigia = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) for (const x of document.querySelectorAll(".saltos [data-s]")) x.classList.toggle("aqui", x.dataset.s === e.target.id); }, { rootMargin: "-120px 0px -65% 0px" }); document.querySelectorAll("details.bl").forEach(d => vigia.observe(d)); }
+    if (a === "catalogo" && c[1]) { vigia = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) for (const x of document.querySelectorAll(".saltos [data-s]")) x.classList.toggle("aqui", x.dataset.s === e.target.id); }, { rootMargin: "-120px 0px -65% 0px" }); document.querySelectorAll(".hondo h2").forEach(d => vigia.observe(d)); }
   }
-  const dest = p && c.length ? $("a-" + c.join("/")) : a === "fallos" && b ? $("f-" + b) : null;
+  const dest = a === "catalogo" && c.length > 2 ? $("a-" + c.slice(2).join("/")) : p && c.length ? $("a-" + c.join("/")) : a === "fallos" && b ? $("f-" + b) : null;
   if (dest) { for (let d = dest; d; d = d.parentElement) if (d.nodeName === "DETAILS" && !d.open) { d.classList.add("ya"); d.open = true; } dest.scrollIntoView(); }
 }
 conSugerencias($("buscar"), $("sugiere"), 8);

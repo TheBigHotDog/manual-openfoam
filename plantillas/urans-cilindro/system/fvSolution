@@ -15,7 +15,7 @@ solvers
         tolerance       1e-7;
         relTol          0.01;
     }
-    pFinal                          // última pasada de cada paso: se resuelve del todo
+    pFinal                          // última corrección de presión de cada vuelta: se resuelve del todo
     {
         $p;
         relTol          0;
