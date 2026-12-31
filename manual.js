@@ -62,6 +62,13 @@ marked.use({ gfm: true, renderer: {
   html: h => esc(typeof h === "string" ? h : h.text),
 } });
 const NOTAS = { TRUCO: "Truco", FALLO: "Esto falla", OJO: "Ojo", MEDIDO: "Comprobado", REGLA: "Regla" };
+/* Una figura: dibujo vectorial (figuras/X.svg, dentro de datos.js) o imagen (web/img/X.webp). escala: [mapa, mínimo, máximo] */
+function figura(id, pie, escala) {
+  const svg = M.figuras[id];
+  const f = el("figure", { class: "fig" }, svg ? el("div", { class: "fsvg", tabindex: "0" }) : el("img", { src: `img/${id}.webp`, alt: llana(pie), loading: "lazy" }), escala && el("div", { class: "escala" }, el("span", { text: escala[1] }), el("i", { class: escala[0] }), el("span", { text: escala[2] })), pie && el("figcaption", {}, enLinea(pie)));
+  if (svg) f.firstChild.innerHTML = svg;
+  return f;
+}
 function prosa(md, base) {
   const n = el("div", { class: "prosa" });
   n.innerHTML = DOMPurify.sanitize(marked.parse(md || ""));
@@ -74,6 +81,7 @@ function prosa(md, base) {
     if (!p.textContent.trim() && !p.children.length) p.remove();
     b.replaceWith(el("div", { class: "nota " + m[1].toLowerCase() }, el("b", { text: NOTAS[m[1].toUpperCase()] }), ...b.childNodes));
   }
+  for (const i of n.querySelectorAll('img[src^="fig/"]')) { const p = i.parentElement, f = figura(i.getAttribute("src").slice(4), i.alt); if (p.tagName === "P" && p.childNodes.length === 1) p.replaceWith(f); else i.replaceWith(f); }
   if (base) { const vistos = new Set();
     for (const h of n.querySelectorAll("h2, h3")) {
       let s = slug(h.textContent) || "apartado"; while (vistos.has(s)) s += "-2"; vistos.add(s);
@@ -104,7 +112,7 @@ function portada() {
   document.title = "Manual de OpenFOAM";
   const q = [["#/tema/empezar", "Quiero montar un caso desde cero", "Ocho pasos, de la carpeta vacía al resultado que te crees."],
     ["#/empezar/recetas", "Quiero partir de un caso parecido al mío", "Ocho tipos de problema: qué elegir y de qué plantilla o tutorial copiar."],
-    ["#/fallos", "Quiero arreglar un error", `Pega el mensaje del log: causa y arreglo de ${M.fallos.length} fallos.`],
+    ["#/fallos", "Quiero arreglar un error", `Pega el log y te dice qué ha pasado y dónde. ${M.fallos.length} fallos con su arreglo.`],
     ["#/arbol", "Quiero saber qué hace un archivo", `El árbol de un caso: ${M.arbol.length} ficheros, con ejemplo.`],
     ["#/empezar/ordenes", "No recuerdo la orden", "La chuleta: una línea por orden, agrupadas por lo que quieres hacer."]];
   const caja = el("input", { type: "search", placeholder: "kOmega, fvSchemes, bounding k…", "aria-label": "Buscar en el manual", autocomplete: "off" }), sal = el("div", { class: "resl" });
@@ -245,14 +253,51 @@ function parecido(f, texto) {                            // 0-1: qué parte del 
   let n = 0; for (const p of mens) if (pegado.has(p)) n++;
   return n / mens.size;
 }
+/* Lee un log pegado: qué dice el error, dónde está, cómo iba el cálculo y qué fallos conocidos encajan. Todo en el navegador. */
+const esLog = t => /FOAM FATAL|FOAM Warning|^(Time|ExecutionTime) =|Solving for|sigFpe|\*\*\*|command not found|remove log file/m.test(t);
+function cerca(mal, xs) {                                 // el nombre válido más parecido al que está mal escrito
+  const d = (a, b) => { let f = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const g = [i]; for (let j = 1; j <= b.length; j++) g[j] = Math.min(f[j] + 1, g[j - 1] + 1, f[j - 1] + (a[i - 1] !== b[j - 1])); f = g; } return f[b.length]; };
+  const m = mal.toLowerCase(), r = xs.map(x => [d(m, x.toLowerCase()), x]).sort((a, b) => a[0] - b[0])[0];
+  return r && r[0] <= Math.max(2, mal.length / 4) ? r[1] : "";
+}
+function leeLog(txt) {
+  const t = txt.replace(/\r/g, "").replace(/^sigFpe :.*$/gm, ""), nums = re => [...t.matchAll(re)].map(m => +m[1]), S = {}, ult = a => a[a.length - 1];
+  const i = t.search(/FOAM FATAL/), fin = i < 0 ? -1 : t.slice(i).search(/FOAM (exiting|aborting|parallel run exiting)/), E = i < 0 ? "" : t.slice(i, fin < 0 ? i + 60000 : i + fin);
+  const ts = [...t.matchAll(/^Time = ([^\s]+)/gm)].map(m => m[1]), co = nums(/^Courant Number mean: \S+ max: (\S+)/gm), dt = nums(/^deltaT = (\S+)/gm), rec = (t.match(/^bounding /gm) || []).length;
+  S.fpe = /sigFpe::sigHandler|sigHandler\(int\)|Floating point exception|Excepción de coma flotante/.test(t); S.pronto = ts.length > 0 && ts.length < 60;
+  S.deltat = dt.length > 5 && ult(dt) < Math.max(...dt) / 1000; S.courant = co.length > 5 && ult(co) > 10 && ult(co) > 5 * co.slice(0, -5).sort((a, b) => a - b)[Math.floor((co.length - 5) / 2)]; S.recorta = rec > 5 && /bounding /.test(t.slice(-4000));
+  const casa = f => (f.firmas || []).some(x => x.split(" && ").every(c => c.split("|").every(y => /^@/.test(y)) ? c.split("|").some(y => S[y.slice(1)]) : c[0] === "!" ? !new RegExp(c.slice(1)).test(t) : new RegExp(c.split("|").filter(y => y[0] !== "@").join("|"), "m").test(t) || c.split("|").some(y => y[0] === "@" && S[y.slice(1)])));
+  const xs = M.fallos.filter(casa), justos = xs.filter(f => !f.general), propios = justos.length ? justos : xs;
+  const lin = E.split("\n").slice(1).map(x => x.trim()).filter(Boolean), corte = lin.findIndex(x => /^(file: |From function|Valid |\d+$|\($|Available )/.test(x)), frase = lin.slice(0, corte < 0 ? 4 : Math.max(corte, 1)).slice(0, 4).join("\n");
+  const fi = /^file: (\S+?)(?: (?:from|at) line (\d+)(?: to line (\d+))?)?\.?$/m.exec(E) || /cannot find file "?([^"\n]+)"?/.exec(E) || /in dictionary "([^"\n]+)"/.exec(E);
+  let fich = "", dentro = ""; if (fi) { const m = /(?:^|\/)((?:0|constant|system)\/.*)$/.exec(fi[1]), ruta = m ? m[1] : fi[1].split("/").slice(-1)[0], a = M.arbol.filter(x => ruta === x.ruta || ruta.startsWith(x.ruta + "/")).sort((x, y) => y.ruta.length - x.ruta.length)[0], c = ruta.split("/"); fich = a ? a.ruta : /^(0|constant|system)$/.test(c[0]) ? c.slice(0, 2).join("/") : ruta; dentro = ruta.slice(fich.length + 1).replace(/\//g, " → "); }
+  const mal = (/Unknown (?:null-constructable )?(?:\S+ )?(?:type )?(\S+?)(?: for patch.*)?$/m.exec(E) || /configuration file (\S+)/.exec(E) || /Cannot find (?:cellZone|faceZone|cellSet) (\S+)/.exec(E) || /^(\S+) is not in enumeration/m.exec(E) || [])[1], lista = /\n\s*\d*\s*\(([\s\S]*?)\n?\)/.exec(E.slice(E.search(/Valid |Available |enumeration/)));
+  const quiza = mal && lista ? cerca(mal, lista[1].split(/\s+/).filter(x => /^\w/.test(x))) : "";
+  return { S, frase, fich, dentro, l1: fi && fi[2], l2: fi && fi[3], mal, quiza, fallos: propios, fatal: i >= 0, fin: /^End\s*$/m.test(t.slice(-3000)), t: ult(ts), co: ult(co), dt, rec, cont: ult(nums(/continuity errors : sum local = (\S+),/g).map(Math.abs)), sol: /^(Time|ExecutionTime) =/m.test(t), fallaMalla: (/Failed \d+ mesh checks/.exec(t) || [])[0], converge: (/(?:SIMPLE|PIMPLE) solution converged in \d+ iterations/.exec(t) || [])[0] };
+}
+function fichaLog(r) {
+  const n = x => x >= 1e4 || x < 1e-3 && x > 0 ? x.toExponential(1).replace(".", ",") : String(+x.toPrecision(3)).replace(".", ","), fila = (k, ...v) => [el("dt", { text: k }), el("dd", {}, v)], arch = M.arbol.some(a => a.ruta === r.fich);
+  const tit = r.fatal ? "OpenFOAM se ha parado con un error" : r.S.fpe ? "Se ha parado por una operación imposible" : r.fallaMalla ? "La malla no pasa la revisión" : r.fin ? "Ha llegado al final" : r.sol ? "El log se corta sin llegar a End" : "Esto es lo que se reconoce";
+  const sen = [r.S.deltat && `El paso de tiempo se ha hundido: de ${n(Math.max(...r.dt))} a ${n(r.dt[r.dt.length - 1])} s. Está divergiendo.`, r.S.courant && `El Courant máximo se ha disparado hasta ${n(r.co)}.`, r.S.recorta && `Sigue recortando valores negativos de la turbulencia al final (${r.rec} veces en total).`, r.S.fpe && "Una división por cero o un número demasiado grande. Casi siempre es la última consecuencia: mira qué creció antes.", !r.fatal && !r.S.fpe && !r.fin && r.sol && "O sigue calculando, o se cortó desde fuera: falta de memoria, apagón o una orden de parar."].filter(Boolean);
+  return el("section", { class: "bq lectura", role: "status" }, el("h2", {}, tit), r.frase && codigo(r.frase, "text", "Lo que dice"), sen.length > 0 && el("ul", {}, sen.map(x => el("li", { text: x }))),
+    el("dl", { class: "claves" }, r.fich && fila("Dónde", arch ? el("a", { href: "#/arbol/" + r.fich, text: r.fich }) : el("code", { text: r.fich }), r.dentro && ` → ${r.dentro}`, r.l1 && (r.l2 && r.l2 !== r.l1 ? `, líneas ${r.l1} a ${r.l2}` : `, línea ${r.l1}`)),
+      r.quiza && r.quiza !== r.mal && fila("¿Querías decir…?", el("code", { text: r.quiza }), " en lugar de ", el("code", { text: r.mal })), r.converge && fila("Convergencia", "Se paró solo: los residuos bajaron de lo que pide ", el("code", { text: "residualControl" }), "."), r.fallaMalla && fila("checkMesh", el("code", { text: r.fallaMalla })), r.t && fila("Último instante", r.t)),
+    el("p", { class: "n", text: r.fallos.length ? (r.fallos.length === 1 ? "Encaja con este fallo:" : "Encaja con estos fallos, del más probable al menos:") : r.fin && !r.fatal ? "No hay ningún error conocido en el log. Que acabe no quiere decir que el resultado valga." : "No es un fallo conocido del manual. Empieza por el primer error del log, no por el último." }),
+    !r.fallos.length && r.fin && !r.fatal && enlacePagina("resultados/convergencia-validacion"));
+}
 function fallos(id) {
   document.title = "Algo ha fallado · Manual de OpenFOAM";
-  const sal = el("div", { class: "pila" }), cuenta = el("p", { class: "n", role: "status" }), caja = el("textarea", { class: "campo", id: "error", placeholder: "FOAM FATAL ERROR…   o   «la presión oscila»" });
+  const sal = el("div", { class: "pila" }), cuenta = el("p", { class: "n", role: "status" }), caja = el("textarea", { class: "campo", id: "error", placeholder: "Pega aquí el final del log, o el log entero.   También vale describirlo: «la presión oscila»" });
+  const abre = el("input", { type: "file", id: "logfich", class: "oculto", onchange: async e => { const f = e.target.files[0]; if (!f) return; const g = 3e6; caja.value = f.size > 2 * g ? await f.slice(0, 2e5).text() + "\n" + await f.slice(-g).text() : await f.text(); e.target.value = ""; pinta(); } });
   let fase = "", tm = /^@/.test(id || "") && TEMAS.some(t => "@" + t.id === id) ? id.slice(1) : "";
   const uno = f => el("details", { class: "bl fallo", id: "f-" + f.id, open: f.id === id }, el("summary", {}, el("span", {}, el("b", {}, enLinea(f.sintoma)), el("small", { text: FASES[f.fase] || "" })), el("em")),
     el("div", { class: "dentro prosa" }, f.mensaje && codigo(f.mensaje, "text", "Mensaje"), el("h3", { text: "Por qué pasa" }), el("p", {}, enLinea(f.causa)), el("h3", { text: "Cómo se arregla" }), prosa(f.arreglo), enlacePagina(f.pagina)));
   function pinta() {
     const q = caja.value.trim(), pal = llano(q).split(/\s+/).filter(Boolean), largo = q.length > 60 || q.includes("\n");
+    if (esLog(q) || largo && M.fallos.some(f => !f.general && f.mensaje && q.includes(f.mensaje.split("\n")[0]))) {
+      const l = leeLog(q); cuenta.textContent = l.fallos.length ? "" : "Sin fallos conocidos en el log.";
+      return sal.replaceChildren(fichaLog(l), ...l.fallos.map((f, i) => { const d = uno(f); d.open = !i; return d; }));
+    }
     let r = (tm ? deTema(M.fallos, tm) : M.fallos).filter(f => !fase || f.fase === fase);
     if (q) r = r.map(f => { const t = llano([f.sintoma, f.mensaje, f.causa, f.arreglo].join(" ")); return [f, Math.max(parecido(f, q), !largo && pal.every(p => t.includes(p)) ? 1 : 0)]; }).filter(x => x[1] >= .5).sort((a, b) => b[1] - a[1]).map(x => x[0]);
     cuenta.textContent = r.length ? (r.length === 1 ? "1 fallo" : r.length + " fallos") : "Nada parecido. Prueba con menos palabras o quita los filtros.";
@@ -262,15 +307,16 @@ function fallos(id) {
   const filtro = (xs, val, pon) => { const d = el("div", { class: "fg" }, xs.map(([k, t]) => el("button", { class: "chip", type: "button", "aria-pressed": String(k === val), text: t, onclick: e => { pon(k); for (const b of d.children) b.setAttribute("aria-pressed", String(b === e.target)); pinta(); } }))); return d; };
   const fil = filtro([["", "Todas"], ...Object.entries(FASES)], fase, k => fase = k), filT = filtro([["", "Todos"], ...TEMAS.filter(t => deTema(M.fallos, t.id).length).map(t => [t.id, t.titulo])], tm, k => tm = k);
   pinta();
-  return el("div", { class: "pag" }, cabecera("Algo ha fallado", "Pega el error tal como sale en el log, o descríbelo con un par de palabras."), el("div", { class: "dos" }, el("section", { class: "bq fijo" }, el("h2", {}, el("label", { for: "error", text: "Qué ha salido" })), caja, el("p", { class: "fg" }, el("b", { text: "En qué fase" })), fil, el("p", { class: "fg" }, el("b", { text: "De qué tema" })), filT, cuenta), sal));
+  return el("div", { class: "pag" }, cabecera("Algo ha fallado", "Pega el log y te dice qué ha pasado, dónde y cómo se arregla. O descríbelo con un par de palabras."), el("div", { class: "dos" }, el("section", { class: "bq fijo" }, el("h2", {}, el("label", { for: "error", text: "Pega aquí tu error" })), caja, el("p", { class: "ir" }, abre, el("label", { class: "bot", for: "logfich", tabindex: "0", onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abre.click(); } }, text: "Abrir un log" }), el("button", { type: "button", text: "Vaciar", onclick: () => { caja.value = ""; pinta(); caja.focus(); } })), el("p", { class: "n", text: "Se lee en tu navegador: no se envía a ningún sitio." }), el("p", { class: "fg" }, el("b", { text: "En qué fase" })), fil, el("p", { class: "fg" }, el("b", { text: "De qué tema" })), filT, cuenta), sal));
 }
 function plantillas(resto) {
   const p = M.plantillas.find(x => resto === x.nombre || resto.startsWith(x.nombre + "/"));
   document.title = "Plantillas · Manual de OpenFOAM";
-  if (!p) return el("div", { class: "pag" }, cabecera("Plantillas", "Casos pequeños y completos: se copian, se cambian y se lanzan."), el("div", { class: "rejg" }, M.plantillas.map((x, i) => el("a", { class: "gu", href: "#/plantillas/" + x.nombre }, el("i", { text: i + 1 }), el("b", { text: x.titulo || x.nombre }), el("small", { text: llana(x.que) })))));
+  if (!p) return el("div", { class: "pag" }, cabecera("Plantillas", "Casos pequeños y completos: se copian, se cambian y se lanzan."), el("div", { class: "rejg" }, M.plantillas.map((x, i) => el("a", { class: "gu", href: "#/plantillas/" + x.nombre }, x.portada ? el("img", { class: "mini", src: `img/${x.portada}.webp`, alt: "", loading: "lazy" }) : el("i", { text: i + 1 }), el("b", { text: x.titulo || x.nombre }), el("small", { text: llana(x.que) })))));
   const fs = Object.keys(p.ficheros), r = resto.slice(p.nombre.length + 1), dest = "~/OpenFOAM/Casos/" + p.nombre;
   return el("div", { class: "pag" }, el("div", { class: "cabt" }, el("div", {}, el("p", { class: "miga" }, el("a", { href: "#/plantillas", text: "Plantillas" })), el("h1", { text: p.titulo || p.nombre })), el("p", { class: "res" }, enLinea(p.que))),
     el("div", { class: "rej" }, bloque("c4", "", "Cuándo usarla", el("p", {}, enLinea(p.cuando || ""))), bloque("c4", "", "Lo que tarda", el("p", {}, enLinea(p.tiempo || "Sin medir."))), bloque("c4", "", "Qué está comprobado", el("p", {}, enLinea(p.comprobada || "Nada."))),
+      (p.figuras || []).length > 0 && el("div", { class: "c12 figs" }, p.figuras.map(x => figura(x.id, x.pie, x.escala))),
       el("div", { class: "c12" }, codigo(`${M.publico ? `git clone ${M.publico.repo}\nmkdir -p ~/OpenFOAM/Casos\ncp -r ${M.publico.repo.split("/").pop()}` : "cp -r ~/OpenFOAM/manual"}/plantillas/${p.nombre} ${dest}\ncd ${dest} && ./Allrun`, "bash", "Copiarla y lanzarla")),
       pestanas(fs.map(x => ({ titulo: x, codigo: p.ficheros[x] })), "", "Ficheros", fs.indexOf(r) >= 0 ? fs.indexOf(r) : fs.indexOf("Allrun"), x => { history.replaceState(null, "", `#/plantillas/${p.nombre}/${x.titulo}`); antes = `plantillas/${p.nombre}/${x.titulo}`; })));
 }

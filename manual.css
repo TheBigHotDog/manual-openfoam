@@ -1,6 +1,7 @@
 /* Manual de OpenFOAM · «Retícula» (31/12/2026): bloques numerados sobre una retícula, un amarillo que marca lo elegido.
    Modo oscuro en grises neutros medios: ni negro ni azulados. Los colores están todos aquí arriba. */
 :root {
+  --s1: #257de0; --s2: #d9581a; --s3: #0a8f74; --s4: #a87300;
   color-scheme: light;
   --papel: #e3ece9; --hoja: #fbfdfc; --codigo: #eef4f2; --tinta: #10262b; --suave: #3f545a; --regla: #b4c4c0; --borde: #10262b;
   --senal: #f7cf1b; --sobre: #10262b; --marcado: #f9eeb0; --num: #0f6e68; --pro: #1f6b3a; --con: #b3261e; --sombra: #10262b;
@@ -8,11 +9,13 @@
   --f: 1.5px solid var(--borde); --r: 10px; --mov: .2s cubic-bezier(.3,.7,.2,1); --alto: 99px;
 }
 :root[data-theme="dark"] {
+  --s1: #7fb8f8; --s2: #f79a6a; --s3: #45d3bb; --s4: #f0be45;
   color-scheme: dark;
   --papel: #38393a; --hoja: #464748; --codigo: #303132; --tinta: #fafafa; --suave: #d8d9da; --regla: #6c6d6f; --borde: #8f9092;
   --senal: #f7cf1b; --sobre: #1d1d1d; --marcado: #625a33; --num: #9be0d7; --pro: #a4e6b6; --con: #ffb3a9; --sombra: #202020;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --s1: #7fb8f8; --s2: #f79a6a; --s3: #45d3bb; --s4: #f0be45;
   color-scheme: dark;
   --papel: #38393a; --hoja: #464748; --codigo: #303132; --tinta: #fafafa; --suave: #d8d9da; --regla: #6c6d6f; --borde: #8f9092;
   --senal: #f7cf1b; --sobre: #1d1d1d; --marcado: #625a33; --num: #9be0d7; --pro: #a4e6b6; --con: #ffb3a9; --sombra: #202020;
@@ -123,6 +126,7 @@ mark { background: var(--marcado); color: inherit; border-radius: 3px; }
 .bl summary em { width: 10px; height: 10px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform var(--mov); } .bl[open] summary em { transform: rotate(225deg); } .bl[open] > summary { border-bottom: var(--f); }
 .bl > .dentro { padding: 18px 24px 8px 56px; } .fallo summary { grid-template-columns: 1fr auto; padding-left: 18px; gap: 16px; } .fallo summary b { font-weight: 600; display: block; } .fallo summary small { color: var(--suave); font-size: 13.5px; } .fallo > .dentro { padding: 16px 18px 14px; }
 .campo { width: 100%; min-height: 120px; resize: vertical; font: 14px/1.5 var(--mono); padding: 10px 12px; background: var(--codigo); border: var(--f); border-radius: 8px; } .campo:focus { outline: 0; box-shadow: 0 4px 0 var(--senal); }
+.oculto { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; } .lectura { border-width: 2px; } .lectura > ul { margin: 0 0 12px; padding-left: 20px; } .lectura .cod { margin-bottom: 12px; } .lectura > .n { margin-top: 12px; }
 .que { font-size: 18px; } .fich h2 { font: 600 24px var(--mono); overflow-wrap: anywhere; display: block; }
 dl.claves { margin: 0; display: grid; grid-template-columns: minmax(140px, max-content) minmax(0, 1fr); } dl.claves > * { padding: 9px 20px 9px 0; border-bottom: 1px solid var(--regla); margin: 0; } dl.claves dt { font: 500 14px/1.6 var(--mono); max-width: 300px; overflow-wrap: anywhere; } dl.claves dd :last-child { margin-bottom: 0; } dl.claves > :nth-last-child(-n+2) { border: 0; }
 .pie { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; } .pie b { font-size: 21px; } .origen { font-size: 13px; color: var(--suave); } .rs { padding: 0; overflow: clip; } .res1 { grid-template-columns: 76px minmax(0, 1fr); padding: 12px 18px; } .res1 b { font-weight: 600; display: block; } .res1 small { color: var(--suave); font-size: 14px; }
@@ -135,6 +139,16 @@ dl.claves { margin: 0; display: grid; grid-template-columns: minmax(140px, max-c
 .nota { margin: 0 0 16px; border: var(--f); border-radius: 8px; padding: 11px 14px; font-size: 15px; max-width: 980px; } .nota > b:first-child { display: inline-block; font: 600 16px/1.2 var(--tit); border: var(--f); border-radius: 99px; padding: 2px 11px; margin-bottom: 7px; } .nota > :last-child { margin-bottom: 0; }
 .nota.truco > b:first-child, .nota.medido > b:first-child { background: var(--senal); color: var(--sobre); } .nota.ojo > b:first-child, .nota.regla > b:first-child { background: var(--tinta); color: var(--papel); } .nota.fallo { border-color: var(--con); } .nota.fallo > b:first-child { background: var(--con); border-color: var(--con); color: var(--hoja); }
 
+/* figuras: dibujos con los colores de la página, e imágenes de mallas y campos */
+.fig { margin: 0 0 18px; border: var(--f); border-radius: 8px; padding: 14px 16px 12px; background: var(--hoja); min-width: 0; } .fig img { display: block; max-width: 100%; max-height: 520px; margin: 0 auto; border-radius: 4px; } .fig figcaption { margin-top: 10px; font-size: 14.5px; color: var(--suave); max-width: 90ch; }
+.fsvg { overflow-x: auto; } .fsvg svg { display: block; width: 100%; max-width: 900px; min-width: 560px; margin: 0 auto; height: auto; } .prosa > .fig { max-width: 980px; }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 10px; } .figs .fig { margin: 0; border-radius: var(--r); display: flex; flex-direction: column; } .figs .fig > :first-child { margin-top: auto; margin-bottom: auto; } .fsvg svg.cur { min-width: 0; max-width: 620px; }
+.escala { display: flex; align-items: center; gap: 10px; max-width: 340px; width: 100%; margin: 10px auto 0; font: 12.5px var(--mono); white-space: nowrap; } .escala i { flex: 1; height: 9px; border-radius: 5px; border: 1px solid var(--regla); } .escala .vel { background: linear-gradient(90deg, #f3f8f6, #b9ddd7, #69b0a8, #0f6e68, #0b3f43); } .escala .tem { background: linear-gradient(90deg, #fdf3dc, #f7cf6a, #e98a3c, #b83a24, #6d1414); }
+.gu:has(.mini) { display: flex; flex-direction: column; gap: 6px; align-items: stretch; } .gu .mini { width: 100%; height: 140px; margin-bottom: 6px; object-fit: cover; border-radius: 6px; background: #f3f8f6; }
+.fig svg :is(path, rect, circle) { fill: none; stroke: none; stroke-linejoin: round; } .fig svg .dom { fill: var(--codigo); stroke: var(--regla); } .fig svg .zon { fill: var(--marcado); stroke: var(--regla); } .fig svg .sol { fill: var(--suave); } .fig svg .par, .fig svg .parc { stroke: var(--tinta); stroke-width: 4; } .fig svg .sua { stroke: var(--tinta); stroke-width: 1.5; stroke-dasharray: 7 5; } .fig svg .jun { stroke: var(--num); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.fig svg .cal { stroke: var(--s2); stroke-width: 6; } .fig svg .fri { stroke: var(--s1); stroke-width: 6; } .fig svg .fle { stroke: var(--num); stroke-width: 2; stroke-linecap: round; } .fig svg .gra { stroke: var(--tinta); stroke-width: 2; } .fig svg .cot { stroke: var(--suave); } .fig svg .cotm { stroke: var(--regla); stroke-width: .8; } .fig svg .pun { fill: var(--tinta); }
+.fig svg text { fill: var(--tinta); font: 14.5px var(--sans); } .fig svg .n { font-weight: 600; } .fig svg .tm { font: 13px var(--mono); white-space: pre; } .fig svg .tm.n { font-weight: 700; font-size: 16px; } .fig svg .g, .fig svg .e { fill: var(--suave); } .fig svg .e { font-size: 12.5px; } .fig svg .e2 { font-size: 13.5px; }
+.fig svg .s1 { stroke: var(--s1); stroke-width: 2; } .fig svg .s2 { stroke: var(--s2); stroke-width: 2; } .fig svg .s3 { stroke: var(--s3); stroke-width: 2; } .fig svg .s4 { stroke: var(--s4); stroke-width: 2; } .fig svg .m1 { fill: var(--s1); } .fig svg .m2 { fill: var(--s2); } .fig svg .m3 { fill: var(--s3); } .fig svg .m4 { fill: var(--s4); }
 @media (max-width: 1220px) { .grupos { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3, .g4 { grid-column: span 2; } .g3 > .rejg, .g4 > .rejg { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tres { grid-template-columns: 290px minmax(0, 1fr); } .tres > .vista { grid-column: 1 / -1; position: static; max-height: none; } .temasg { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rej > * { grid-column: span 6; } .rej > .c12 { grid-column: span 12; } .cabf { grid-template-columns: minmax(0, 1fr); gap: 12px; } .datos { justify-content: flex-start; } }
 @media (max-width: 1000px) { .arriba, .dos { grid-template-columns: minmax(0, 1fr); } .saltos, .rama, .fijo { position: static; max-height: 340px; } .fijo { max-height: none; } #consulta { order: 3; flex-basis: 100%; border: 0; border-top: 1px solid var(--regla); min-height: 40px; } #temas { order: 4; } :root { --alto: 140px; } }
 @media (max-width: 700px) {

@@ -3,5 +3,26 @@
   "que": "Aire en un recinto 2D de 0,5 × 0,5 m entre una pared a 60 °C y otra a 20 °C: módulo fluid, gas perfecto, flotabilidad (p_rgh, g, pRef) y kOmegaSST estacionario. Trae preparada la radiación con fvDOM y explicada la variante LTS.",
   "cuando": "Como base de cualquier caso con temperatura: recintos, salas y hornos. Copia de aquí las propiedades del gas, los contornos de T, p y p_rgh, y las functions de calor en las paredes, T media y masa.",
   "tiempo": "20 segundos en 1 núcleo.",
-  "comprobada": "Calculada entera el 31/12/2026: el calor se estabiliza hacia la iteración 1000 y lo que entra por la pared caliente (0,45 W) sale por la fría con una diferencia del 1 %. El residuo de p_rgh se queda alto y el cálculo acaba por endTime, no por residuos. Las variantes con radiación y con LTS cargan, pero no se han calculado."
+  "comprobada": "Calculada entera el 31/12/2026: el calor se estabiliza hacia la iteración 1000 y lo que entra por la pared caliente (0,45 W) sale por la fría con una diferencia del 1 %. El residuo de p_rgh se queda alto y el cálculo acaba por endTime, no por residuos. Las variantes con radiación y con LTS cargan, pero no se han calculado.",
+  "portada": "termica-recinto-t",
+  "figuras": [
+    {
+      "id": "termica-recinto-malla",
+      "pie": "La malla: se estrecha hacia las cuatro paredes, que es donde pasa todo."
+    },
+    {
+      "id": "termica-recinto-t",
+      "pie": "Temperatura y líneas de corriente: el aire sube por la pared caliente (izquierda) y baja por la fría.",
+      "escala": [
+        "tem",
+        "20",
+        "60 °C"
+      ]
+    },
+    {
+      "id": "calor-asentado",
+      "pie": "El calor de las dos paredes se estabiliza y coincide, aunque el residuo de `p_rgh` se quede alto."
+    }
+  ],
+  "orden": 5
 }

@@ -3,5 +3,26 @@
   "que": "Aire a 10 m/s por un canal 2D con un escalón hacia abajo: incompressibleFluid, kOmegaSST y SIMPLE, mallado solo con blockMesh (6720 celdas).",
   "cuando": "Para aprender el recorrido completo de un caso y como base de cualquier RANS estacionario con entrada, salida y paredes.",
   "tiempo": "4 segundos en 1 núcleo.",
-  "comprobada": "Calculada entera el 31/12/2026: converge en 440 iteraciones. El caudal que sale es el que entra y el flujo se vuelve a pegar al suelo a 6,3 alturas del escalón; en este caso clásico lo habitual es entre 6 y 8. En las paredes, y+ de 2 a 40. No se ha probado con una malla más fina."
+  "comprobada": "Calculada entera el 31/12/2026: converge en 440 iteraciones. El caudal que sale es el que entra y el flujo se vuelve a pegar al suelo a 6,3 alturas del escalón; en este caso clásico lo habitual es entre 6 y 8. En las paredes, y+ de 2 a 40. No se ha probado con una malla más fina.",
+  "portada": "rans-escalon-u",
+  "figuras": [
+    {
+      "id": "rans-escalon-malla",
+      "pie": "La malla junto al escalón. La pared de la izquierda es el escalón, de 20 mm de alto."
+    },
+    {
+      "id": "rans-escalon-u",
+      "pie": "Velocidad y líneas de corriente. Detrás del escalón queda una burbuja que recircula.",
+      "escala": [
+        "vel",
+        "0",
+        "12 m/s"
+      ]
+    },
+    {
+      "id": "residuos-bien",
+      "pie": "Los residuos bajan sin parar y el cálculo se detiene solo en la iteración 440."
+    }
+  ],
+  "orden": 1
 }

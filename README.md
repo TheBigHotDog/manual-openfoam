@@ -1,7 +1,7 @@
 # Manual de OpenFOAM
 
 Cómo montar un caso con OpenFOAM 11 (Foundation) desde cero: elegir módulo, malla, modelo de turbulencia, contornos y numérica,
-lanzarlo y saber si el resultado vale. Con fichas para comparar, 147 fallos con su arreglo y 5 casos pequeños para copiar.
+lanzarlo y saber si el resultado vale. Con fichas para comparar, 154 fallos con su arreglo y 5 casos pequeños para copiar.
 
 - **Leerlo:** https://thebighotdog.github.io/manual-openfoam/
 - **Sin internet:** descarga la carpeta y abre `index.html`.
