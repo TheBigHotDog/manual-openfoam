@@ -1,18 +1,14 @@
 {
- "titulo": "Medio poroso: un filtro en un canal",
- "que": "Aire a 2 m/s por un canal recto 2D con una franja que frena el flujo: incompressibleFluid, laminar, con la resistencia en constant/fvModels (1050 celdas, solo blockMesh).",
- "cuando": "Para probar los coeficientes de un filtro, una placa perforada o un haz de tubos antes de meterlos en tu caso: la respuesta se sabe a mano. Se cambian d y f en constant/fvModels y el espesor de la franja en system/blockMeshDict.",
- "tiempo": "1 segundo en 1 núcleo.",
- "comprobada": "Calculada entera el 31/12/2026: la pérdida sale 19,987 m²/s² y a mano son 20 (K = 10 y 2 m/s). Solo se ha probado con el flujo recto contra el filtro y con el término en u²; ni con d ni con el filtro inclinado.",
- "figuras": [
-  {
-   "id": "poroso-presion",
-   "pie": "La presión se mantiene en el canal y cae solo dentro del filtro."
-  }
- ],
- "orden": 7,
- "receta": [
-  "medio-poroso"
- ],
- "variantes": []
+  "titulo": "Medio poroso: un filtro en un canal",
+  "que": "Aire a 2 m/s por un canal recto 2D con una franja que frena el flujo: incompressibleFluid, laminar, con la resistencia en constant/fvModels (1050 celdas, solo blockMesh).",
+  "cuando": "Para probar los coeficientes de un filtro, una placa perforada o un haz de tubos antes de meterlos en tu caso: la respuesta se sabe a mano. Se cambian d y f en constant/fvModels y el espesor de la franja en system/blockMeshDict.",
+  "tiempo": "1 segundo en 1 núcleo.",
+  "comprobada": "Calculada entera el 31/12/2026: la pérdida sale 19,987 m²/s² y a mano son 20 (K = 10 y 2 m/s). Solo se ha probado con el flujo recto contra el filtro y con el término en u²; ni con d ni con el filtro inclinado.",
+  "figuras": [
+    {
+      "id": "poroso-presion",
+      "pie": "La presión se mantiene en el canal y cae solo dentro del filtro."
+    }
+  ],
+  "orden": 7
 }

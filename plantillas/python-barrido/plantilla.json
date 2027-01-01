@@ -1,21 +1,14 @@
 {
- "titulo": "Python: barrido de casos y acoplamiento externo",
- "que": "Canal plano 2D laminar con un estrechamiento (4800 celdas, solo blockMesh) y dos guiones: caso.py genera, calcula, lee y tabula un caso por velocidad; acoplar.py corrige la velocidad de entrada entre cálculo y cálculo hasta que la pérdida de carga coincide con la de un modelo externo (la curva de una bomba o una presión fija). Solo biblioteca estándar y numpy; la gráfica sale en SVG.",
- "cuando": "Para barrer un parámetro con cualquier caso tuyo, o para encerrar OpenFOAM en un bucle con un cálculo propio. Se cambia constant/caseVars, los nombres de las functions que se leen y la función 'externo' de acoplar.py.",
- "tiempo": "7 segundos en 1 núcleo, con los cuatro casos y el acoplamiento.",
- "comprobada": "Calculada entera el 31/12/2026: los cuatro casos convergen en unas 300 iteraciones cada uno, con la masa cuadrada, y el acoplamiento con Python cierra en tres rondas con un error del 0,04 %.",
- "figuras": [
-  {
-   "id": "barrido-dp",
-   "pie": "Lo que sale del barrido: la pérdida de cada caso, y la que da la fórmula de un canal largo."
-  }
- ],
- "orden": 8,
- "receta": [],
- "variantes": [
-  [
-   "Acoplado con un cálculo en Python",
-   "plantillas/python-barrido/acoplar.py"
-  ]
- ]
+  "titulo": "Python: barrido de casos y acoplamiento externo",
+  "que": "Canal plano 2D laminar con un estrechamiento (4800 celdas, solo blockMesh) y dos guiones: caso.py genera, calcula, lee y tabula un caso por velocidad; acoplar.py corrige la velocidad de entrada entre cálculo y cálculo hasta que la pérdida de carga coincide con la de un modelo externo (la curva de una bomba o una presión fija). Solo biblioteca estándar y numpy; la gráfica sale en SVG.",
+  "cuando": "Para barrer un parámetro con cualquier caso tuyo, o para encerrar OpenFOAM en un bucle con un cálculo propio. Se cambia constant/caseVars, los nombres de las functions que se leen y la función 'externo' de acoplar.py.",
+  "tiempo": "7 segundos en 1 núcleo, con los cuatro casos y el acoplamiento.",
+  "comprobada": "Calculada entera el 31/12/2026: los cuatro casos convergen en unas 300 iteraciones cada uno, con la masa cuadrada, y el acoplamiento con Python cierra en tres rondas con un error del 0,04 %.",
+  "figuras": [
+    {
+      "id": "barrido-dp",
+      "pie": "Lo que sale del barrido: la pérdida de cada caso, y la que da la fórmula de un canal largo."
+    }
+  ],
+  "orden": 8
 }

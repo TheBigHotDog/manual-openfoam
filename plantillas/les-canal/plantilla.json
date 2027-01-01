@@ -1,37 +1,28 @@
 {
- "titulo": "LES de un canal periódico, con la variante DES al lado",
- "que": "LES 3D pequeño (60 000 celdas) con WALE y delta cubeRootVol, periódico en x y en z, caudal impuesto con meanVelocityForce, convección centrada y PIMPLE con Co 0,5; «./Allrun des» lo corre como DES con kOmegaSSTDES.",
- "cuando": "Para partir de una configuración de LES o DES completa y ver qué ficheros cambian entre las dos. El tiempo simulado es corto: enseña la configuración, no da estadísticas de calidad.",
- "tiempo": "De 2 a 5 minutos en 1 núcleo, según lo cargada que esté la máquina.",
- "comprobada": "Calculada el 31/12/2026: el LES hasta 300 s (la plantilla viene con `endTime 150`; súbelo para repetirlo) y el DES hasta 150 s. En el LES la turbulencia se mantiene y la fricción se parece a la del mismo canal arrancado desde el campo turbulento del tutorial channel395. Las dos quedan entre un 15 y un 20 % por debajo de lo que da la correlación de Dean, algo habitual en un LES con esta malla. Del DES solo se ha comprobado que calcula hasta el final.",
- "portada": "les-canal-u",
- "figuras": [
-  {
-   "id": "les-canal-malla",
-   "pie": "La malla vista en la dirección del flujo: más fina junto a las dos paredes."
-  },
-  {
-   "id": "les-canal-u",
-   "pie": "Velocidad en un instante, en un plano pegado a la pared: franjas rápidas y lentas. Cada rectángulo es una celda.",
-   "escala": [
-    "vel",
-    "0,045",
-    "0,13 m/s"
-   ]
-  },
-  {
-   "id": "les-perfil",
-   "pie": "La velocidad media, de la pared al centro del canal."
-  }
- ],
- "orden": 4,
- "receta": [
-  "les"
- ],
- "variantes": [
-  [
-   "DES: ./Allrun des",
-   "catalogo/turbulencia/kOmegaSSTDES"
-  ]
- ]
+  "titulo": "LES de un canal periódico, con la variante DES al lado",
+  "que": "LES 3D pequeño (60 000 celdas) con WALE y delta cubeRootVol, periódico en x y en z, caudal impuesto con meanVelocityForce, convección centrada y PIMPLE con Co 0,5; «./Allrun des» lo corre como DES con kOmegaSSTDES.",
+  "cuando": "Para partir de una configuración de LES o DES completa y ver qué ficheros cambian entre las dos. El tiempo simulado es corto: enseña la configuración, no da estadísticas de calidad.",
+  "tiempo": "De 2 a 5 minutos en 1 núcleo, según lo cargada que esté la máquina.",
+  "comprobada": "Calculada el 31/12/2026: el LES hasta 300 s (la plantilla viene con `endTime 150`; súbelo para repetirlo) y el DES hasta 150 s. En el LES la turbulencia se mantiene y la fricción se parece a la del mismo canal arrancado desde el campo turbulento del tutorial channel395. Las dos quedan entre un 15 y un 20 % por debajo de lo que da la correlación de Dean, algo habitual en un LES con esta malla. Del DES solo se ha comprobado que calcula hasta el final.",
+  "portada": "les-canal-u",
+  "figuras": [
+    {
+      "id": "les-canal-malla",
+      "pie": "La malla vista en la dirección del flujo: más fina junto a las dos paredes."
+    },
+    {
+      "id": "les-canal-u",
+      "pie": "Velocidad en un instante, en un plano pegado a la pared: franjas rápidas y lentas. Cada rectángulo es una celda.",
+      "escala": [
+        "vel",
+        "0,045",
+        "0,13 m/s"
+      ]
+    },
+    {
+      "id": "les-perfil",
+      "pie": "La velocidad media, de la pared al centro del canal."
+    }
+  ],
+  "orden": 4
 }

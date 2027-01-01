@@ -102,7 +102,8 @@ const enLinea = md => { const n = prosa(md); return n.children.length === 1 && n
 
 /* ---- vistas */
 const TEMAS = M.temas.map(t => ({ ...t, bloques: t.bloques.map(b => ({ ...b, pags: b.paginas.map(r => porRuta.get(r)).filter(Boolean) })) })).map(t => ({ ...t, pags: t.bloques.flatMap(b => b.pags) }));
-const deTema = (xs, id) => { const t = TEMAS.find(x => x.id === id); return xs.filter(x => t && t.pags.some(p => p.ruta === x.pagina)); };    // archivos o fallos cuya página es de ese tema
+const temaDe = p => TEMAS.find(t => t.id === p.sec.id);
+const deTema = (xs, id) => xs.filter(x => (x.pagina || "").split("/")[0] === id);    // archivos o fallos cuya página es de ese tema
 const temaCat = c => TEMAS.find(t => (t.catalogos || []).includes(c));
 const llana = s => (s || "").replace(/\]\([^)]*\)/g, "").replace(/[\[`*]/g, "");
 const quieto = matchMedia("(prefers-reduced-motion: reduce)");
@@ -114,89 +115,108 @@ const bloque = (cl, n, tit, ...h) => el("section", { class: "bq " + cl }, tit &&
 const cabecera = (tit, que, ...h) => el("div", { class: "cabt" }, el("div", {}, h, el("h1", { text: tit })), que && el("p", { class: "res", text: que }));
 const lista = (xs, cl) => el("ul", { class: cl }, xs.map(x => el("li", {}, enLinea(x))));
 
-/* ---- piezas del caso: la portada las lista y cada una tiene su lista al lado */
-let PIEZA = null;                                          // la pieza en la que se está: una guía puede salir en varias
-const PIEZAS = (M.caso || []).map(f => ({ ...f, t: TEMAS.find(t => t.id === f.pieza) })).filter(f => f.t);
-const deCatalogo = t => (t.catalogos || []).find(c => M.catalogos[c] && M.catalogos[c].fichas.length);
-const rotulo1 = (C, f) => C.titular ? f[C.titular] : f.id;
-function piezaDe(r, p) {                                   // primero donde ya se estaba; luego la de la página; luego quien la tenga de atajo
-  const suya = t => t.pags.some(q => q.ruta === p.ruta), atajo = t => (t.atajos || []).some(x => x.a === r);
-  return PIEZA && (suya(PIEZA) || atajo(PIEZA)) ? PIEZA : TEMAS.find(t => t.id !== "empezar" && suya(t)) || TEMAS.find(t => t.id !== "empezar" && atajo(t)) || TEMAS.find(suya);
-}
-function miga(t, ...mas) {                                 // Montar / pieza (con la lista de las demás) / …
-  const sep = () => el("span", { text: "/" });
-  return el("nav", { class: "miga", "aria-label": "Dónde estás" }, t && t.id === "empezar" ? el("a", { href: "#/guias", text: "Guías" }) : el("a", { href: "#/", text: "Montar" }), sep(),
-    t && t.id === "empezar" ? el("span", { text: t.titulo }) : t && el("details", { class: "salta" }, el("summary", { text: t.titulo }), el("div", {}, PIEZAS.map((f, i) => el("a", { href: "#/tema/" + f.t.id, "aria-current": f.t === t && "true" }, el("i", { text: i + 1 }), f.t.titulo)))),
-    mas.filter(Boolean).map(x => [sep(), x]));
-}
-
 /* ---- portada */
 function portada() {
   document.title = "Manual de OpenFOAM";
-  const caja = el("input", { type: "search", placeholder: "kOmega, entrada por caudal, bounding k…", "aria-label": "Buscar en el manual", autocomplete: "off" }), sal = el("div", { class: "resl" });
+  const q = [["#/tema/empezar", "Quiero montar un caso desde cero", "Ocho pasos, de la carpeta vacía al resultado que te crees."],
+    ["#/empezar/recetas", "Quiero partir de un caso parecido al mío", "Ocho tipos de problema: qué elegir y de qué plantilla o tutorial copiar."],
+    ["#/caso", "Quiero revisar mi caso", "Elige su carpeta y te dice, antes de lanzarlo, qué lo va a parar."],
+    ["#/fallos", "Quiero arreglar un error", `Pega el log y te dice qué ha pasado y dónde. ${M.fallos.length} fallos con su arreglo.`],
+    ["#/arbol", "Quiero saber qué hace un archivo", `El árbol de un caso: ${M.arbol.length} ficheros, con ejemplo.`],
+    ["#/empezar/ordenes", "No recuerdo la orden", "La chuleta: una línea por orden, agrupadas por lo que quieres hacer."]];
+  const caja = el("input", { type: "search", placeholder: "kOmega, fvSchemes, bounding k…", "aria-label": "Buscar en el manual", autocomplete: "off" }), sal = el("div", { class: "resl" });
   conSugerencias(caja, sal, 7);
-  const fila = f => { const c = deCatalogo(f.t), n = c && M.catalogos[c].fichas.length;
-    return el("div", { class: "pz" }, el("i", { text: PIEZAS.indexOf(f) + 1 }), el("div", { class: "pzt" }, el("a", { href: "#/tema/" + f.t.id, text: f.t.titulo }), el("p", {}, f.ficheros.map(x => el("a", { href: "#/arbol/" + x, text: x.replace(/^(system|constant)\//, "") })))),
-      el("div", { class: "pzo" }, f.directos.map(x => el("a", { class: "bot", href: "#/" + x.a, text: x.t, onclick: () => PIEZA = f.t })), el("a", { class: "mas", href: "#/tema/" + f.t.id, text: n ? `los ${n}` : "todo" }))); };
-  const pie = [["#/empezar/plantear", "Empezar de cero", "Un caso entero en ocho pasos."], ["#/plantillas", "Partir de un caso hecho", `${M.plantillas.length} casos que se copian y funcionan.`], ["#/empezar/adaptar/que-fichero-tocas-para-cada-cambio", "¿Qué fichero toco?", "Para cada cambio, el fichero y la línea."], ["#/fallos", "Algo ha fallado", "Pega el log y te dice qué ha pasado."]];
-  return el("div", { class: "pag" }, el("section", { class: "bq busq" }, el("h1", { text: "¿Qué quieres montar?" }), el("div", {}, el("label", { class: "lema" }, caja), sal)),
-    [...new Set(PIEZAS.map(f => f.grupo))].map(g => el("section", { class: "bq piezas" }, el("h2", { text: g }), PIEZAS.filter(f => f.grupo === g).map(fila))),
-    el("nav", { class: "cuatro", "aria-label": "Otras entradas" }, pie.map(([h, t, d]) => el("a", { class: "gu", href: h }, el("b", { text: t }), el("small", { text: d })))));
+  return el("div", { class: "pag" }, el("div", { class: "arriba" },
+    el("section", { class: "bq cart" }, el("div", {}, el("h1", { text: "¿Qué necesitas?" }), el("p", { class: "res", text: "OpenFOAM 11 para llegar al punto exacto: elige, compara y copia la configuración." })), el("div", {}, el("label", { class: "lema" }, caja), sal)),
+    el("nav", { class: "quiero", "aria-label": "Quiero" }, q.map(([h, t, d], i) => el("a", { class: "q", href: h }, el("i", { text: i + 1 }), el("span", {}, el("b", { text: t }), el("small", { text: d })))))),
+    el("nav", { class: "temasg", "aria-label": "Temas" }, TEMAS.filter(t => t.id !== "empezar").map((t, i) => el("a", { class: "tm", href: "#/tema/" + t.id }, el("i", { text: String(i + 1).padStart(2, "0") }), el("b", { text: t.titulo }), el("small", { text: [t.que, ...(t.catalogos || []).filter(c => M.catalogos[c]).map(c => `${M.catalogos[c].fichas.length} opciones para comparar.`)].join(" ") })))));
 }
 
-/* ---- todas las guías, en una pantalla */
-function guias() {
-  document.title = "Guías · Manual de OpenFOAM";
-  const enl = (h, t, d) => el("a", { href: h, title: d && llana(d) }, t), emp = TEMAS.find(t => t.id === "empezar"), pags = ps => ps.map(p => enl("#/" + p.ruta, p.titulo, p.resumen));
-  const fila = (t, xs, h) => el("div", { class: "gf" }, el("h2", {}, h ? el("a", { href: h, text: t }) : t), el("div", {}, xs));
-  return el("div", { class: "pag" }, cabecera("Guías", "Todo lo que hay escrito, en una pantalla."),
-    el("section", { class: "bq guiast" }, fila("Empezar de cero", pags(emp.bloques[0].pags)),
-      fila("Para consultar", [...pags(emp.bloques.slice(1).flatMap(b => b.pags)), enl("#/arbol", "Qué hace cada archivo"), enl("#/glosario", "Glosario")]),
-      PIEZAS.filter(f => f.t.pags.length).map(f => fila(f.t.titulo, pags(f.t.pags), "#/tema/" + f.t.id))));
-}
-
-/* ---- la lista de una pieza: sus opciones, lo que se suele querer hacer y sus guías */
+/* ---- tema: elegir y comparar, y las guías */
 const ESTADO = {};
-const estrecho = () => innerWidth <= 1000;
-function lado(t, aqui, indice) {                           // aqui: ruta abierta; indice: apartados de la guía abierta
-  const cid = deCatalogo(t), C = cid && M.catalogos[cid], E = ESTADO[t.id] ||= { q: "", f: {}, dec: -1, ayuda: false, tareas: false };
-  const enl = (h, x, sub, cl) => el("a", { class: cl, href: "#/" + h, "aria-current": h === aqui && "page" }, el("b", { text: x }), sub && el("small", { text: sub }));
-  const guia = p => [enl(p.ruta, p.titulo.replace(/^(\d+)\.\s*/, "$1. ")), indice && p.ruta === indice.ruta && el("div", { class: "sub" }, indice.xs.map(x => el("a", { href: `#/${p.ruta}/${x.s}`, "data-s": "a-" + x.s, "aria-current": `${p.ruta}/${x.s}` === aqui && "page", onclick: x.al }, x.t)))];
-  const tareas = [(t.atajos || []).length > 0 && el("h3", { text: "Quiero…" }), (t.atajos || []).map(x => enl(x.a, x.t)), t.bloques.map(b => b.pags.length > 0 && [el("h3", { text: b.titulo && t.bloques.length > 1 ? b.titulo : "Guías enteras" }), b.pags.map(guia)]),
-    (t.plantillas || []).length > 0 && [el("h3", { text: "Casos hechos" }), t.plantillas.map(n => M.plantillas.find(p => p.nombre === n)).filter(Boolean).map(p => enl("plantillas/" + p.nombre, p.titulo || p.nombre))]];
-  const nav = el("details", { class: "bq lado" + (C ? "" : " tar"), open: !estrecho() || !aqui }, el("summary", {}, el("h2", { text: C ? C.titulo : t.titulo })));
-  if (!C) { nav.append(el("nav", { "aria-label": t.titulo }, tareas)); return nav; }
-  const por = new Map(C.fichas.map(f => [f.id, f])), lis = el("nav", { "aria-label": C.titulo }), ayu = el("div", { class: "ayu" });
-  const f1 = (f, sub) => enl(`catalogo/${cid}/${f.id}`, rotulo1(C, f), sub && llana(f.que), "m");
-  const pinta = () => {
-    const d = C.decisiones[E.dec], q = llano(E.q), filtra = !!(q || d || Object.values(E.f).some(Boolean));
-    const pasa = f => (!q || llano([f.id, f.nombre, f.grupo, f.que].join(" ")).includes(q)) && C.filtros.every(x => !E.f[x.k] || (f.filtros[x.k] || []).includes(E.f[x.k])) && (!d || d.fichas.includes(f.id));
-    const ve = (d ? d.fichas.map(i => por.get(i)) : C.fichas).filter(pasa), dest = C.fichas.filter(f => f.destacada);
-    lis.replaceChildren(...[filtra ? [el("h3", {}, `${ve.length} de ${C.fichas.length} `, el("button", { class: "lim", type: "button", text: "Quitar filtros", onclick: () => { Object.assign(E, { q: "", f: {}, dec: -1 }); caja.value = ""; pinta(); } })), d && el("p", { class: "porque" }, enLinea(d.porque)), ve.map(f => f1(f, true)), !ve.length && el("p", { class: "vacio", text: "Ninguno cumple todo eso." })]
-      : [C.decisiones.some(x => x.id) && [el("h3", { text: "Situaciones, con todos sus campos" }), C.decisiones.filter(x => x.id).map(x => enl(`situacion/${cid}/${x.id}`, x.titulo))], dest.length < C.fichas.length && [el("h3", { text: "Los más usados" }), dest.map(f => f1(f, true))], [...new Set(C.fichas.map(f => f.grupo))].map(g => [g, C.fichas.filter(f => f.grupo === g && (!f.destacada || dest.length === C.fichas.length))]).filter(x => x[1].length).map(([g, fs]) => [el("h3", { text: g }), fs.map(f => f1(f))])]].flat(Infinity).filter(Boolean));
-    ayu.replaceChildren(...C.filtros.map(x => el("div", { class: "fg" }, el("b", { text: x.titulo }), x.valores.map(v => el("button", { class: "chip", type: "button", "aria-pressed": String(E.f[x.k] === v), text: v, onclick: () => { E.f[x.k] = E.f[x.k] === v ? null : v; pinta(); } })))),
-      el("div", { class: "fg" }, el("b", { text: "O tu situación" })), ...C.decisiones.map((x, i) => el("button", { class: "dec", type: "button", "aria-pressed": String(i === E.dec), onclick: () => { E.dec = E.dec === i ? -1 : i; pinta(); } }, enLinea(x.si))));
-  };
-  const caja = el("input", { class: "filtra", type: "search", value: E.q, placeholder: `Filtrar los ${C.fichas.length}…`, "aria-label": "Filtrar la lista", oninput: e => { E.q = e.target.value.trim(); pinta(); } });
-  pinta();
-  const ple = (k, tit, h) => el("details", { class: "ple", open: E[k], ontoggle: e => E[k] = e.target.open }, el("summary", { text: tit }), h);
-  if (indice) E.tareas = true;
-  nav.append(caja, ple("ayuda", "¿No sabes cuál? Elige por situación", ayu), ple("tareas", "Tareas y guías", el("nav", { "aria-label": "Tareas y guías" }, tareas)), lis);
-  return nav;
+function guias(ps, tit, n = 0) {
+  return ps.length ? el("section", { class: "guias g" + Math.min(ps.length, 4) }, tit && el("h2", { class: "sep", text: tit }), el("div", { class: "rejg" }, ps.map((p, i) => el("a", { class: "gu", href: "#/" + p.ruta }, el("i", { text: n + i + 1 }), el("b", { text: p.titulo.replace(/^\d+\.\s*/, "") }), el("small", { text: p.resumen }))))) : null;
 }
-const conLado = (t, aqui, indice, ...der) => el("div", { class: "dos con" }, lado(t, aqui, indice), el("article", {}, ...der));
-
-/* ---- una pieza: abre directamente lo primero que se suele buscar */
-function tema(id) {
+function tema(id) {                                        // título, atajos, catálogo, guías y pie: igual en todos
   const t = TEMAS.find(x => x.id === id); if (!t) return nada();
-  if (id === "empezar") return pagina(t.pags[0]);
-  PIEZA = t; const cid = deCatalogo(t), fila = PIEZAS.find(f => f.t === t);
-  if (cid) { const d = fila && fila.directos.map(x => x.a.split("/")).find(x => /^(catalogo|situacion)$/.test(x[0]) && x[1] === cid); return d && d[0] === "situacion" ? situacion(cid, d[2]) : opcion(cid, d ? d[2] : (M.catalogos[cid].fichas.find(f => f.destacada) || M.catalogos[cid].fichas[0]).id); }
-  const a = (fila ? fila.directos[0].a : t.pags[0].ruta).split("/"); return pagina(porRuta.get(a[0] + "/" + a[1]), a.slice(2).join("/"));
+  document.title = t.titulo + " · Manual de OpenFOAM";
+  const cs = (t.catalogos || []).filter(c => M.catalogos[c] && M.catalogos[c].fichas.length), gs = el("div", { class: "grupos" }, t.bloques.map(b => guias(b.pags, b.titulo, id === "empezar" ? 0 : t.pags.indexOf(b.pags[0]))));
+  const enl = (h, x) => el("li", {}, el("a", { href: h, text: x })), paso = porRuta.get(t.paso), otras = (t.tambien || []).map(r => porRuta.get(r)).filter(Boolean);
+  const arch = deTema(M.arbol, id), nf = deTema(M.fallos, id).length, pls = (t.plantillas || []).map(n => M.plantillas.find(p => p.nombre === n)).filter(Boolean);
+  const pie = [(paso || pls.length) && ["Ejemplos", el("ul", {}, paso && enl("#/" + paso.ruta, "Paso a paso: " + paso.titulo), pls.map(p => enl("#/plantillas/" + p.nombre, "Plantilla: " + (p.titulo || p.nombre))))],
+    otras.length && ["De otros temas", el("ul", {}, otras.map(p => enl("#/" + p.ruta, p.titulo)))],
+    arch.length && ["Archivos", el("ul", { class: "arch" }, arch.map(a => enl("#/arbol/" + a.ruta, a.ruta)))],
+    nf && ["Fallos", el("p", {}, el("a", { href: "#/fallos/@" + id, text: nf === 1 ? "1 fallo de este tema" : `${nf} fallos de este tema` }), ", con causa y arreglo.")]].filter(Boolean);
+  return el("div", { class: "pag" }, cabecera(t.pregunta || t.titulo, t.que),
+    (t.atajos || []).length > 0 && el("nav", { class: "fg atajos", "aria-label": "Atajos" }, el("b", { text: "Ir directo a" }), t.atajos.map(x => el("a", { class: "bot chip", href: "#/" + x.a, text: x.t })), cs.length > 0 && el("button", { class: "chip", type: "button", text: "Guías ↓", onclick: () => gs.scrollIntoView({ behavior: quieto.matches ? "auto" : "smooth" }) })),
+    cs.map(c => catalogo(c)), gs, pie.length > 0 && el("div", { class: "rej piet" }, pie.map(([tit, ...h]) => bloque({ 1: "c12", 2: "c6", 3: "c4", 4: "c3" }[pie.length], "", tit, ...h))));
+}
+const MAXCMP = 3;
+function catalogo(cid) {                                   // a la izquierda, filtros; a la derecha, la lista: cada uno se abre al pincharlo y se compara con otros
+  const C = M.catalogos[cid], por = new Map(C.fichas.map(f => [f.id, f])), dest = C.fichas.filter(f => f.destacada);
+  const rot = f => C.titular ? f[C.titular] : f.id, E = ESTADO[cid] ||= { f: {}, dec: -1, pocas: false, masDec: false, abre: new Set(), con: {}, mon: {}, fich: "" };
+  const caja = el("div", { class: "cat" }), cambia = f => mueve(() => { f(); pinta(); }), idf = f => `m-${cid}-${f.id.replace(/\W/g, "_")}`;
+  const foto = f => f.foto ? figura(f.foto.img, f.foto.pie, f.foto.escala) : "";
+  const compara = f => {                                   // tabla: el abierto y los que se han puesto a su lado
+    const sel = [f, ...E.con[f.id].map(i => por.get(i))], quita = x => el("button", { type: "button", class: "equis", "aria-label": "Quitar " + rot(x), text: "×", onclick: () => cambia(() => E.con[f.id] = E.con[f.id].filter(i => i !== x.id)) });
+    const fila = (t, g, cl) => sel.some(x => { const v = g(x); return v && v.length !== 0; }) && el("tr", { class: cl }, el("th", { scope: "row", text: t }), sel.map(x => el("td", {}, g(x))));
+    return el("div", { class: "tabla", tabindex: "0" }, el("table", { class: "t n" + sel.length }, el("thead", {}, el("tr", {}, el("td"), sel.map((x, i) => el("th", { scope: "col" }, el("a", { href: `#/catalogo/${cid}/${x.id}`, text: rot(x) }), i > 0 && quita(x))))),
+      el("tbody", {}, fila("Cómo se ve", foto, "fot"), fila("Qué hace", x => enLinea(x.como || x.que)), fila("Para qué sirve", x => enLinea(x.usar)), fila("Cuándo no", x => enLinea(x.evitar)),
+        C.comparar.map(c => fila(c.titulo, x => enLinea(x.comparar[c.k] || ""), new Set(sel.map(x => x.comparar[c.k] || "")).size === 1 ? "igual" : "")), fila("A favor", x => lista(x.ventajas || [], "pro")), fila("En contra", x => lista(x.inconvenientes || [], "con")))));
+  };
+  const elige = f => {                                     // «Comparar con»: primero los parecidos
+    const ya = [f.id, ...(E.con[f.id] || [])], lib = C.fichas.filter(x => !ya.includes(x.id)), par = (f.parecidas || []).map(i => por.get(i)).filter(x => x && lib.includes(x)), op = x => el("option", { value: x.id, text: rot(x) });
+    return ya.length < MAXCMP && el("label", { class: "ccon" }, ya.length > 1 ? "Y también con" : "Comparar con", el("select", { "data-f": "c-" + f.id, onchange: e => { const v = e.target.value; if (v) cambia(() => { E.con[f.id] = [...(E.con[f.id] || []), v]; delete E.mon[f.id]; }); } }, el("option", { value: "", text: "elige otro…" }),
+      par.length > 0 && el("optgroup", { label: "Parecidos" }, par.map(op)), [...new Set(C.fichas.map(x => x.grupo))].map(g => [g, lib.filter(x => x.grupo === g && !par.includes(x))]).filter(x => x[1].length).map(([g, xs]) => el("optgroup", { label: g }, xs.map(op)))));
+  };
+  const fila = f => { const ab = E.abre.has(f.id), con = (E.con[f.id] || []).length > 0, n = idf(f);
+    return el("article", { class: "fi" + (ab ? " ab" : "") + (f.destacada ? " dest" : ""), id: n, style: "view-transition-name:" + n },
+      el("button", { type: "button", class: "fib", "data-f": "a-" + f.id, "aria-expanded": String(ab), "aria-controls": n + "-d", onclick: () => cambia(() => ab ? E.abre.delete(f.id) : E.abre.add(f.id)) }, el("b", { text: rot(f) }), el("span", { text: llana(f.que) }), f.comparar.coste ? el("small", { text: "coste " + llana(f.comparar.coste).split(/[,;]/)[0].replace(/^sin coste$/, "nulo") }) : el("small")),
+      ab && el("div", { class: "fid", id: n + "-d" }, el("div", { class: "fip" }, elige(f), f.fondo && el("a", { class: "bot", href: `#/catalogo/${cid}/${f.id}/a-fondo`, text: "Ecuaciones" })), con && compara(f), con ? deCual(f) : modelo(cid, f, E))); };
+  const deCual = f => {                                    // comparando: los ficheros, del que se elija
+    const sel = [f, ...E.con[f.id].map(i => por.get(i))], x = sel.find(y => y.id === E.mon[f.id]) || f;
+    return el("div", { class: "modelo" }, montaje(cid, x, E, el("div", { class: "fg" }, sel.map(y => el("button", { type: "button", class: "chip", "data-f": `n-${f.id}-${y.id}`, "aria-pressed": String(y === x), text: rot(y), onclick: () => cambia(() => E.mon[f.id] = y.id) })))));
+  };
+  function pinta() {
+    const d = C.decisiones[E.dec], filtrando = !!d || Object.values(E.f).some(Boolean);
+    const pasa = f => C.filtros.every(x => !E.f[x.k] || (f.filtros[x.k] || []).includes(E.f[x.k])) && (!d || d.fichas.includes(f.id));
+    const ve = (filtrando || !E.pocas ? C.fichas : dest).filter(pasa), grupos = d ? [["Para lo que has marcado", d.fichas.map(i => por.get(i)).filter(f => ve.includes(f))]] : [...new Set(C.fichas.map(f => f.grupo))].map(g => [g, ve.filter(f => f.grupo === g)]).filter(g => g[1].length);
+    const decs = C.decisiones.map((x, i) => [x, i]).filter(([, i]) => E.masDec || i < 6 || i === E.dec);
+    const izq = bloque("", "1", "Qué necesitas",
+      C.filtros.map(x => el("div", { class: "fg" }, el("b", { text: x.titulo }), x.valores.map(v => el("button", { class: "chip", type: "button", "data-f": `f-${x.k}-${v}`, "aria-pressed": String(E.f[x.k] === v), text: v, onclick: () => cambia(() => E.f[x.k] = E.f[x.k] === v ? null : v) })))),
+      el("p", { class: "fg" }, el("b", { text: "O elige tu situación" })),
+      decs.map(([x, i]) => [el("button", { class: "dec", type: "button", "data-f": "d-" + i, "aria-pressed": String(i === E.dec), onclick: () => cambia(() => E.dec = E.dec === i ? -1 : i) }, enLinea(x.si)), i === E.dec && el("p", { class: "porque" }, enLinea(x.porque))]),
+      C.decisiones.length > 6 && el("button", { class: "lim", type: "button", "data-f": "mas", text: E.masDec ? "Ver menos situaciones" : `Ver las ${C.decisiones.length} situaciones`, onclick: () => cambia(() => E.masDec = !E.masDec) }));
+    const med = bloque("mods", "2", C.titulo,
+      el("p", { class: "cuenta", role: "status" }, el("span", { text: `${ve.length} de ${C.fichas.length}` + (!filtrando && E.pocas ? ", las más usadas" : ". Pincha en uno para abrirlo") }),
+        filtrando ? el("button", { class: "lim", type: "button", "data-f": "quita", text: "Quitar filtros", onclick: () => cambia(() => { E.f = {}; E.dec = -1; }) })
+          : dest.length < C.fichas.length && el("button", { class: "lim", type: "button", "data-f": "todas", text: E.pocas ? "Ver todos" : "Ver solo los más usados", onclick: () => cambia(() => E.pocas = !E.pocas) })),
+      !ve.length && el("p", { class: "vacio", text: "Nada cumple todo eso a la vez. Quita algún filtro." }),
+      grupos.map(([g, fs]) => [el("h3", { text: g }), fs.map(fila)]));
+    caja.replaceChildren(izq, med);
+    if (E.ir) { const n = E.ir; E.ir = null; setTimeout(() => { const x = document.getElementById(n); if (x) x.scrollIntoView({ block: "start" }); }, 80); }
+  }
+  pinta(); return caja;
 }
 
+/* ---- ficha de catálogo */
+const LENG = f => /\.py$/.test(f) ? "python" : /(^|\/)All|\.sh$|^(orden|terminal)/i.test(f) ? "bash" : /\.(C|H)$/.test(f) ? "cpp" : "foam";
+const limpiaLinea = l => l.replace(/\/\/.*$/, "").replace(/\s+/g, " ").trim();
+const parte = s => s.split(/(?<=\/)/).flatMap(x => [el("wbr"), x]);    // la ruta se parte por la barra, no a mitad de palabra
+const nomFich = s => s.split(" ")[0];
+function pestanas(xs, n, tit, elegida, alElegir) {         // ficheros a la izquierda, código a la derecha
+  const der = el("div", { class: "codigo", role: "tabpanel" }), tabs = el("div", { class: "tabs", role: "tablist", "aria-label": tit }, el("h2", {}, n && el("i", { text: n }), tit));
+  const pinta = x => { if (!x.base) return colorea(x.codigo.replace(/\n$/, ""), LENG(x.titulo));    // marca lo que no está en la plantilla
+    const ya = new Set(x.base.split("\n").map(limpiaLinea)); return x.codigo.replace(/\n$/, "").split("\n").map(l => el("span", { class: limpiaLinea(l) && !ya.has(limpiaLinea(l)) && !/^FoamFile/.test(l) ? "lin dif" : "lin" }, colorea(l, LENG(x.titulo)), "\n")); };
+  const pon = i => { [...tabs.querySelectorAll("button")].forEach((b, j) => { b.setAttribute("aria-selected", String(i === j)); b.tabIndex = i === j ? 0 : -1; }); const x = xs[i];
+    der.replaceChildren(el("pre", { class: "entra", tabindex: "0" }, el("code", { class: x.base && "porlin" }, pinta(x))), el("button", { class: "copia", type: "button", text: "Copiar", onclick: e => copiar(x.codigo.replace(/\n*$/, "\n"), e.target) }), sello(x.codigo, LENG(x.titulo)) || ""); };
+  xs.forEach((x, i) => tabs.append(x.antes || "", el("button", { type: "button", role: "tab", onclick: () => { pon(i); if (alElegir) alElegir(x); },
+    onkeydown: e => { const k = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!k) return; e.preventDefault(); const b = tabs.querySelectorAll("button")[(i + k + xs.length) % xs.length]; b.click(); b.focus(); } }, el("span", {}, parte(x.titulo)), x.marca && el("small", { class: x.cl && "e-" + x.cl, text: x.marca }))));
+  if (xs.length) pon(Math.max(0, elegida || 0));
+  return el("section", { class: "bq c12 conf" }, tabs, der);
+}
 /* ---- el caso entero con una opción: la plantilla y lo que cambia en ella (montaje.py) */
-function casoEntero(cid, f) {                              // f: una ficha, o una situación de contornos con sus ficheros
+function casoEntero(cid, f) {                              
   const x = (M.montajes || {})[cid + "/" + f.id], p = x && M.plantillas.find(y => y.nombre === x.base); if (!p) return null;
   const nom = new Set((f.configurar || []).map(y => nomFich(y.titulo))), orden = r => (r.startsWith("constant/") ? 0 : r.startsWith("0/") ? 1 : r.startsWith("system/") ? 2 : 3);
   const sobra = r => /\.(fvDOM|DES)$|^All|^README/.test(r), fs = Object.keys(p.ficheros).filter(r => !x.fuera.includes(r));
@@ -209,93 +229,42 @@ function casoEntero(cid, f) {                              // f: una ficha, o un
   return { x, p, suyos, resto, guion };
 }
 
-const barraCaso = ce => el("div", { class: "sobre" }, el("p", {}, ce.x.ya ? ["La plantilla ", el("a", { href: "#/plantillas/" + ce.x.base, text: ce.x.base }), " ya lo trae montado: cópiala y lanza ", el("code", { text: ce.x.ya }), "."]
-  : ["El caso entero, sobre la plantilla ", el("a", { href: "#/plantillas/" + ce.x.base, text: ce.x.base }), ". En amarillo, lo que cambia.", ce.x.fuera.length > 0 && [" Sobra ", ce.x.fuera.map((r, i) => [i ? ", " : "", el("code", { text: r })]), "."]], ce.x.probado && [" ", el("b", { text: "Probado" }), ": " + ce.x.probado + "."]),
-  el("button", { type: "button", class: "fuerte", text: "Copiar el caso entero", title: "Las órdenes que crean el caso entero, para pegar en una terminal", onclick: ev => copiar(ce.guion(), ev.target) }));
-
-/* ---- una situación de contornos: todos los campos juntos */
-function situacion(cid, id) {
-  const C = M.catalogos[cid], d = C && C.decisiones.find(x => x.id === id); if (!d) return nada();
-  const t = PIEZA = temaCat(cid), ce = casoEntero(cid, { id: d.id, configurar: d.ficheros.map(r => ({ titulo: r })) }); document.title = d.titulo + " · Manual de OpenFOAM";
-  if (ce.resto.length) ce.resto[0].antes = el("h3", { text: "El resto del caso, igual" });
-  const xs = [...ce.suyos, ...ce.resto], e = xs.findIndex(x => x.cl !== "igual");
-  return el("div", { class: "pag" }, miga(t, el("span", { text: d.titulo })), conLado(t, `situacion/${cid}/${id}`, null, el("div", { class: "opc" }, el("div", {}, el("h1", { text: d.titulo }), el("p", { class: "res" }, enLinea(d.porque)))), barraCaso(ce), pestanas(xs, "", "Los ficheros", Math.max(0, e)),
-    bloque("", "", "Los tipos que usa, uno a uno", el("div", { class: "pars" }, d.fichas.map(i => C.fichas.find(f => f.id === i)).map(f => el("a", { class: "par", href: `#/catalogo/${cid}/${f.id}` }, el("b", { text: rotulo1(C, f) }), el("small", { text: llana(f.que) })))))));
+/* ---- un modelo por dentro, seguido y siempre en el mismo orden: qué es, cómo se monta, a favor y en contra, y si falla. Lo usan la lista y la ficha */
+const YA_HECHO = /^(Copia la plantilla|Quita (k y omega )?de `fv|Borra `0\/k|Es el mismo caso|Añade `div\(nonl|La plantilla \[|Crea `0\/kt)/;    // pasos que el caso entero ya trae dados
+function montaje(cid, f, E, arriba) {
+  const ce = casoEntero(cid, f), k = f.configurar || [], coef = k.filter(x => /^Coef/.test(x.titulo)).map(x => ({ ...x, titulo: "Coeficientes", marca: "opcional" }));
+  if (ce && ce.resto.length) ce.resto[0].antes = el("h3", { text: "El resto del caso, igual" });
+  const xs = ce ? [...ce.suyos, ...coef, ...ce.resto] : k, e = xs.findIndex(x => nomFich(x.titulo) === E.fich), pasos = (f.pasos || []).filter(x => !ce || !YA_HECHO.test(x));
+  const base = ce && el("a", { href: "#/plantillas/" + ce.x.base, text: ce.x.base });
+  return el("section", { class: "mmon" }, el("h3", { text: "Cómo se monta" }), arriba,
+    ce && el("div", { class: "sobre" }, el("p", {}, ce.x.ya ? ["Ya viene montado en la plantilla ", base, ": cópiala y lanza ", el("code", { text: ce.x.ya }), "."] : ["El caso entero, a partir de la plantilla ", base, ". En amarillo, lo que cambia.", ce.x.fuera.length > 0 && [" Se borra ", ce.x.fuera.map((r, i) => [i ? ", " : "", el("code", { text: r })]), "."]], ce.x.probado && [" ", el("b", { text: "Probado" }), ": " + ce.x.probado + "."]),
+      el("button", { type: "button", text: "Copiar el caso entero", title: "Las órdenes que crean el caso, para pegar en una terminal", onclick: ev => copiar(ce.guion(), ev.target) })),
+    xs.length > 0 && pestanas(xs, "", "Ficheros", Math.max(0, e), x => E.fich = nomFich(x.titulo)),
+    (pasos.length > 0 || ce || f.tutorial) && el("div", { class: "mpas" }, el("h4", { text: ce ? "Para llevarlo a tu caso" : "Pasos" }), el("ol", {}, ce && el("li", { text: "Pon tus nombres de contorno y tus valores de entrada en los ficheros de 0/." }), pasos.map(x => el("li", {}, enLinea(x))), f.tutorial && el("li", {}, "Tutorial que lo usa: ", el("code", { text: "$FOAM_TUTORIALS/" + f.tutorial.replace(/^.*tutorials\//, "") })))));
+}
+function modelo(cid, f, E) {
+  const C = M.catalogos[cid], fs = (f.fallos || []).map(i => M.fallos.find(x => x.id === i)).filter(Boolean), ps = (f.paginas || []).map(r => porRuta.get(r)).filter(Boolean);
+  return el("div", { class: "modelo" },
+    el("section", { class: "mque" + (f.foto ? " confoto" : "") }, f.foto && el("div", { class: "ufoto" }, figura(f.foto.img, f.foto.pie, f.foto.escala)),
+      el("div", { class: "mtres" }, [["Qué hace", f.como || f.que], ["Para qué sirve", f.usar], ["Cuándo no", f.evitar]].filter(x => x[1]).map(([t, x]) => el("div", {}, el("h3", { text: t }), el("p", {}, enLinea(x))))),
+      el("dl", { class: "udat" }, C.comparar.filter(c => f.comparar[c.k]).map(c => el("div", {}, el("dt", { text: c.titulo }), el("dd", {}, enLinea(f.comparar[c.k])))))),
+    montaje(cid, f, E),
+    el("section", { class: "ucara" }, el("div", {}, el("h3", { text: "A favor" }), lista(f.ventajas || [], "pro")), el("div", {}, el("h3", { text: "En contra" }), lista(f.inconvenientes || [], "con"))),
+    (fs.length > 0 || ps.length > 0) && el("section", { class: "ucara" }, fs.length > 0 && el("div", {}, el("h3", { text: "Si falla" }), el("ul", { class: "fa" }, fs.map(y => el("li", {}, el("a", { href: "#/fallos/" + y.id }, llana(y.sintoma)))))),
+      ps.length > 0 && el("div", {}, el("h3", { text: "Para saber más" }), el("ul", { class: "fa" }, ps.map(y => el("li", {}, el("a", { href: "#/" + y.ruta, text: y.titulo })))))));
 }
 
-/* ---- una opción: su código primero, y debajo cómo se monta, qué hace y cuándo no */
-const LENG = f => /\.py$/.test(f) ? "python" : /(^|\/)All|\.sh$|^(orden|terminal)/i.test(f) ? "bash" : /\.(C|H)$/.test(f) ? "cpp" : "foam";
-function pestanas(xs, n, tit, elegida, alElegir) {         // ficheros a la izquierda, código a la derecha
-  const der = el("div", { class: "codigo", role: "tabpanel" }), tabs = el("div", { class: "tabs", role: "tablist", "aria-label": tit }, el("h2", {}, n && el("i", { text: n }), tit));
-  const pinta = x => { if (!x.base) return colorea(x.codigo.replace(/\n$/, ""), LENG(x.titulo));    // marca lo que no está en la plantilla
-    const ya = new Set(x.base.split("\n").map(limpiaLinea)); return x.codigo.replace(/\n$/, "").split("\n").map(l => el("span", { class: limpiaLinea(l) && !ya.has(limpiaLinea(l)) && !/^FoamFile/.test(l) ? "lin dif" : "lin" }, colorea(l, LENG(x.titulo)), "\n")); };
-  const pon = i => { [...tabs.querySelectorAll("button")].forEach((b, j) => { b.setAttribute("aria-selected", String(i === j)); b.tabIndex = i === j ? 0 : -1; }); const x = xs[i];
-    der.replaceChildren(el("pre", { class: "entra", tabindex: "0" }, el("code", { class: x.base && "porlin" }, pinta(x))), el("button", { class: "copia", type: "button", text: "Copiar", onclick: e => copiar(x.codigo.replace(/\n*$/, "\n"), e.target) }), sello(x.codigo, LENG(x.titulo)) || ""); };
-  xs.forEach((x, i) => tabs.append(x.antes || "", el("button", { type: "button", role: "tab", onclick: () => { pon(i); if (alElegir) alElegir(x); },
-    onkeydown: e => { const k = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!k) return; e.preventDefault(); const b = tabs.querySelectorAll("button")[(i + k + xs.length) % xs.length]; b.click(); b.focus(); } }, el("span", {}, parte(x.titulo)), x.marca && el("small", { class: x.cl && "e-" + x.cl, text: x.marca }))));
-  if (xs.length) pon(Math.max(0, elegida || 0));
-  return el("section", { class: "bq c12 conf" }, tabs, der);
-}
-const parte = s => s.split(/(?<=\/)/).flatMap(x => [el("wbr"), x]);    // la ruta se parte por la barra, no a mitad de palabra
-const nomFich = s => s.split(" ")[0];
-const verArchivo = s => { const r = nomFich(s); return M.arbol.some(a => a.ruta === r) ? r : null; };
-const comparaCon = (cid, ids) => {                         // «Comparar con»: primero los parecidos
-  const C = M.catalogos[cid], por = new Map(C.fichas.map(f => [f.id, f])), lib = C.fichas.filter(x => !ids.includes(x.id)), par = [...new Set(ids.flatMap(i => por.get(i).parecidas || []))].map(i => por.get(i)).filter(x => x && lib.includes(x)), op = x => el("option", { value: x.id, text: rotulo1(C, x) });
-  return el("label", { class: "ccon" }, ids.length > 1 ? "Añadir" : "Comparar con", el("select", { onchange: e => { if (e.target.value) location.hash = `#/comparar/${cid}/${[...ids, e.target.value].join("/")}`; } }, el("option", { value: "", text: "elige otro…" }),
-    par.length > 0 && el("optgroup", { label: "Parecidos" }, par.map(op)), [...new Set(C.fichas.map(x => x.grupo))].map(g => [g, lib.filter(x => x.grupo === g && !par.includes(x))]).filter(x => x[1].length).map(([g, xs]) => el("optgroup", { label: g }, xs.map(op)))));
-};
-const FICH = {};                                           // el fichero que se estaba mirando sigue abierto al pasar a otra opción
-function opcion(cid, id, ver) {
+function ficha(cid, id, ver) {
   const C = M.catalogos[cid], f = C && C.fichas.find(x => x.id === id); if (!f) return nada();
-  const t = PIEZA = temaCat(cid), rot = x => rotulo1(C, x), yo = `catalogo/${cid}/${id}`, k = f.configurar || [];
-  document.title = rot(f) + " · Manual de OpenFOAM";
-  const fs = (f.fallos || []).map(i => M.fallos.find(x => x.id === i)).filter(Boolean), pars = (f.parecidas || []).map(i => C.fichas.find(x => x.id === i)).filter(Boolean), ps = (f.paginas || []).map(r => porRuta.get(r)).filter(Boolean);
-  if (ver === "a-fondo" && f.fondo) { document.title = rot(f) + ", ecuaciones · Manual de OpenFOAM"; return el("div", { class: "pag" }, miga(t, el("a", { href: "#/" + yo, text: rot(f) }), el("span", { text: "Ecuaciones" })), el("div", { class: "opc" }, el("h1", { text: rot(f) }), el("p", { class: "ir" }, el("a", { class: "bot", href: "#/" + yo, text: "← Ver su código" }))), aFondo(f, yo + "/a-fondo", pars.filter(x => x.fondo), cid, rot, ps)); }
-  const datos = [f.grupo, ...C.comparar.map(c => [c, llana(f.comparar[c.k] || "")]).filter(([, x]) => x && x.length < 26).map(([c, x]) => /^(coste|robustez)/i.test(c.titulo) && !llano(x).startsWith(llano(c.titulo)) ? c.titulo.toLowerCase() + " " + x : x)].slice(0, 5);
-  const ce = casoEntero(cid, f);
-  if (ce) { const extra = k.filter(x => /^Coef/.test(x.titulo)).map(x => ({ ...x, titulo: "Cambiar sus coeficientes", marca: "opcional" })); if (ce.resto.length) ce.resto[0].antes = el("h3", { text: "El resto del caso, igual" }); ce.xs = [...ce.suyos, ...extra, ...ce.resto]; }
-  const deSobra = ce && /^(Copia la plantilla|Quita (k y omega )?de `fv|Borra `0\/k|Es el mismo caso|Añade `div\(nonl|La plantilla \[|Crea `0\/kt)/, pasos = (f.pasos || []).filter(x => !deSobra || !deSobra.test(x));
-  const xs = ce ? ce.xs : k, e = xs.findIndex(x => nomFich(x.titulo) === FICH[cid]);
-  const sobre = ce && barraCaso(ce);
-  return el("div", { class: "pag" }, miga(t, el("span", { text: rot(f) })), conLado(t, yo, null,
-    el("div", { class: "opc" }, el("div", {}, el("h1", { text: rot(f) }), el("p", { class: "res" }, enLinea(f.que)), el("p", { class: "datos" }, datos.map(x => el("span", { text: x })))), el("div", { class: "acc" }, comparaCon(cid, [id]), f.fondo && el("a", { class: "bot", href: `#/${yo}/a-fondo`, text: "Ecuaciones" }))),
-    sobre, xs.length > 0 && pestanas(xs, "", xs.length === 1 ? "El fichero" : "Los ficheros", e < 0 ? 0 : e, x => FICH[cid] = nomFich(x.titulo)),
-    (pasos.length > 0 || ce || f.tutorial) && bloque("pasos", "", ce ? "Para llevarlo a tu caso" : "Cómo se monta", (pasos.length > 0 || ce) && el("ol", {}, ce && el("li", { text: "Pon tus nombres de contorno y tus valores de entrada en cada fichero de 0/." }), pasos.map(x => el("li", {}, enLinea(x)))), f.tutorial && el("p", { class: "tut" }, "Tutorial que lo usa: ", el("code", { text: "$FOAM_TUTORIALS/" + f.tutorial.replace(/^.*tutorials\//, "") }))),
-    el("section", { class: "bq uno" + (f.foto ? "" : " sinfoto") }, f.foto && el("div", { class: "ufoto" }, figura(f.foto.img, f.foto.pie, f.foto.escala)),
-      el("div", { class: "utxt" }, el("h2", { text: "Qué hace" }), el("p", {}, enLinea(f.como || f.que)), el("h4", { text: "Para qué sirve" }), el("p", {}, enLinea(f.usar)), el("h4", { text: "Cuándo no" }), el("p", {}, enLinea(f.evitar))),
-      el("dl", { class: "udat" }, C.comparar.filter(c => f.comparar[c.k]).map(c => el("div", {}, el("dt", { text: c.titulo }), el("dd", {}, enLinea(f.comparar[c.k]))))),
-      el("div", { class: "ucara" }, el("div", {}, el("h4", { text: "A favor" }), lista(f.ventajas || [], "pro")), el("div", {}, el("h4", { text: "En contra" }), lista(f.inconvenientes || [], "con")))),
-    (fs.length > 0 || ps.length > 0) && el("section", { class: "bq ucara" }, fs.length > 0 && el("div", {}, el("h4", { text: "Fallos típicos" }), el("ul", { class: "fa" }, fs.map(y => el("li", {}, el("a", { href: "#/fallos/" + y.id }, llana(y.sintoma)))))), ps.length > 0 && el("div", {}, el("h4", { text: "Para saber más" }), el("ul", { class: "fa" }, ps.map(y => el("li", {}, el("a", { href: "#/" + y.ruta, text: y.titulo }))))))));
-}
-
-/* ---- comparar: qué cambia en los ficheros y en qué se diferencian */
-const limpiaLinea = l => l.replace(/\/\/.*$/, "").replace(/\s+/g, " ").trim();
-function comparar(cid, ids) {
-  const C = M.catalogos[cid], sel = C ? [...new Set(ids)].map(i => C.fichas.find(f => f.id === i)).filter(Boolean) : []; if (!sel.length) return nada();
-  if (sel.length === 1) return opcion(cid, sel[0].id);
-  const t = PIEZA = temaCat(cid), rot = x => rotulo1(C, x), ruta = xs => `#/comparar/${cid}/${xs.map(x => x.id).join("/")}`, [a, b] = sel;
-  document.title = sel.map(rot).join(" / ") + " · Manual de OpenFOAM";
-  const ces = sel.map(x => casoEntero(cid, x)), enteros = ces.every(x => x && x.x.base === ces[0].x.base);
-  const cod = x => enteros ? new Map(((y) => [...y.suyos, ...y.resto])(casoEntero(cid, x)).map(y => [y.titulo, y.codigo])) : new Map((x.configurar || []).map(y => [nomFich(y.titulo), y.codigo])), cs = sel.map(cod), fichs = [...new Set(cs.flatMap(c => [...c.keys()]))], dos = sel.length === 2;
-  const igual = (x, y) => x != null && y != null && huella(x) === huella(y);
-  const estado = f => cs.every(c => igual(c.get(f), cs[0].get(f))) ? "igual" : dos && !cs[1].has(f) ? "quitar" : dos && !cs[0].has(f) ? "crear" : "cambia";
-  const orden = { crear: 0, quitar: 1, cambia: 2, igual: 3 }, xs = fichs.map(f => ({ f, e: estado(f) })).sort((x, y) => orden[x.e] - orden[y.e]);
-  const der = el("div", { class: "lados" }), izq = el("div", { class: "tabs", role: "tablist", "aria-label": "Ficheros" }, el("h2", { text: "Los ficheros" }));
-  const pinta = f => { FICH[cid] = f; for (const y of izq.querySelectorAll("button")) y.setAttribute("aria-selected", String(y.dataset.n === f));
-    der.replaceChildren(...sel.map((x, i) => { const c = cs[i].get(f), otros = new Set(cs.flatMap((m, j) => j === i ? [] : (m.get(f) || "").split("\n").map(limpiaLinea)));
-      return el("div", { class: "codigo" }, el("h3", {}, el("a", { href: `#/catalogo/${cid}/${x.id}`, text: rot(x) }), c && el("button", { type: "button", text: "Copiar", onclick: e => copiar(c.replace(/\n*$/, "\n"), e.target) })),
-        c == null ? el("p", { class: "vacio", text: "No lleva este fichero." }) : el("pre", { tabindex: "0" }, el("code", {}, c.replace(/\n$/, "").split("\n").map(l => el("span", { class: limpiaLinea(l) && !otros.has(limpiaLinea(l)) ? "lin dif" : "lin" }, colorea(l, "foam"), "\n"))))); })); };
-  izq.append(...xs.map(x => el("button", { type: "button", role: "tab", "data-n": x.f, onclick: () => pinta(x.f) }, el("span", {}, parte(x.f)), el("small", { class: "e-" + x.e, text: x.e }))));
-  if (xs.length) pinta((xs.find(x => x.f === FICH[cid] && x.e !== "igual") || xs.find(x => x.e === "cambia") || xs[0]).f);
-  const foto = f => f.foto ? figura(f.foto.img, f.foto.pie, f.foto.escala) : "";
-  const fila = (tt, g, cl) => sel.some(x => { const v = g(x); return v && v.length !== 0; }) && el("tr", { class: cl }, el("th", { scope: "row", text: tt }), sel.map(x => el("td", {}, g(x))));
-  return el("div", { class: "pag" }, miga(t, el("span", { text: "Comparar" })),
-    el("div", { class: "opc" }, el("div", {}, el("h1", { text: sel.map(rot).join(dos ? " → " : " · ") }), el("p", { class: "res", text: dos ? `Lo que hay que tocar para pasar de ${rot(a)} a ${rot(b)}.` : "Sus ficheros y sus diferencias, lado a lado." })),
-      el("div", { class: "acc" }, dos && el("button", { type: "button", text: "Dar la vuelta", onclick: () => location.hash = ruta([b, a]) }), sel.length < 3 && comparaCon(cid, sel.map(x => x.id)), !dos && sel.slice(1).map(x => el("a", { class: "bot", href: ruta(sel.filter(y => y !== x)), text: "Quitar " + rot(x) })))),
-    xs.length > 0 && el("section", { class: "bq conf comp n" + sel.length }, izq, der),
-    bloque("", "", "En qué se diferencian", el("div", { class: "tabla", tabindex: "0" }, el("table", { class: "t n" + sel.length }, el("thead", {}, el("tr", {}, el("td"), sel.map(x => el("th", { scope: "col" }, el("a", { href: `#/catalogo/${cid}/${x.id}`, text: rot(x) }))))),
-      el("tbody", {}, fila("Cómo se ve", foto, "fot"), fila("Qué hace", x => enLinea(x.como || x.que)), fila("Para qué sirve", x => enLinea(x.usar)), fila("Cuándo no", x => enLinea(x.evitar)),
-        C.comparar.map(c => fila(c.titulo, x => enLinea(x.comparar[c.k] || ""), new Set(sel.map(x => x.comparar[c.k] || "")).size === 1 ? "igual" : "")), fila("A favor", x => lista(x.ventajas || [], "pro")), fila("En contra", x => lista(x.inconvenientes || [], "con")))))));
+  const rot = x => C.titular ? x[C.titular] : x.id, t = temaCat(cid), yo = `#/catalogo/${cid}/${id}`, E = ESTADO[cid] ||= { f: {}, dec: -1, pocas: false, masDec: false, abre: new Set(), con: {}, mon: {}, fich: "" };
+  const pars = (f.parecidas || []).map(i => C.fichas.find(x => x.id === i)).filter(Boolean), ps = (f.paginas || []).map(r => porRuta.get(r)).filter(Boolean), hondo = ver === "a-fondo" && f.fondo;
+  document.title = rot(f) + (hondo ? ", ecuaciones" : "") + " · Manual de OpenFOAM";
+  const cab = el("div", { class: "cabf" }, el("p", { class: "miga" }, t && el("a", { href: "#/tema/" + t.id, text: t.titulo }), " / " + f.grupo), el("div", {}, el("h1", { text: rot(f) }), el("p", { class: "res" }, enLinea(f.que))),
+    el("p", { class: "ir" }, hondo ? el("a", { class: "bot", href: yo, text: "← Volver a " + rot(f) }) : [f.fondo && el("a", { class: "bot", href: yo + "/a-fondo", text: "Ecuaciones" }),
+      el("button", { type: "button", text: "Comparar con otros", onclick: () => { Object.assign(E, { f: {}, dec: -1, pocas: false, ir: `m-${cid}-${f.id.replace(/\W/g, "_")}` }); E.abre.add(f.id); if (!(E.con[f.id] || []).length && pars[0]) E.con[f.id] = [pars[0].id]; location.hash = "#/tema/" + t.id; } })]));
+  if (hondo) return el("div", { class: "pag" }, cab, aFondo(f, yo.slice(2) + "/a-fondo", pars.filter(x => x.fondo), cid, rot, ps));
+  return el("div", { class: "pag" }, cab, el("div", { class: "bq" }, modelo(cid, f, E)),
+    pars.length > 0 && bloque("", "", "Parecidos", el("div", { class: "pars lado3" }, pars.map(x => el("a", { class: "par", href: `#/catalogo/${cid}/${x.id}` }, el("b", { text: rot(x) }), el("small", { text: llana(x.que) }))))));
 }
 
 /* ---- «A fondo»: el texto largo de una ficha (afondo/CATALOGO/ID.md), con su índice al lado */
@@ -307,26 +276,25 @@ function aFondo(f, base, pars, cid, rot, ps) {
     el("article", {}, el("section", { class: "bq hondo" }, c), ps.length > 0 && el("p", { class: "ir" }, ps.map(p => el("a", { class: "bot", href: "#/" + p.ruta, text: p.titulo })))));
 }
 
-/* ---- página: si se pide un apartado, ese va primero y abierto; el resto de la guía, debajo y plegado */
-function pagina(p, apartado = "") {
-  const ruta = p.ruta + (apartado ? "/" + apartado : ""), t = PIEZA = piezaDe(ruta, p), ps = t ? t.pags : [], i = ps.findIndex(x => x.ruta === p.ruta), a = ps[i - 1], s = ps[i + 1], seguida = /^\d+\./.test(p.titulo);
+/* ---- página: lo esencial arriba, apartados que se pliegan */
+function pagina(p) {
+  const t = temaDe(p), ps = t ? t.pags : [], i = ps.findIndex(x => x.ruta === p.ruta), a = ps[i - 1], s = ps[i + 1], seguida = /^\d+\./.test(p.titulo);
+  document.title = p.titulo + " · Manual de OpenFOAM";
   const cuerpo = prosa(p.texto, p.ruta), intro = el("div", { class: "prosa" }), bls = []; let b = null;
   for (const n of [...cuerpo.childNodes]) {
     if (n.nodeName === "H2") { b = { h: n, d: el("div", { class: "prosa" }) }; bls.push(b); n.querySelector(".ancla").remove(); }
     else (b ? b.d : intro).append(n);
   }
-  const ele = !seguida && apartado && bls.find(x => x.h.id === "a-" + apartado || x.d.querySelector("#" + CSS.escape("a-" + apartado))), nombre = ele && ele.h.dataset.t;
-  document.title = (nombre ? nombre + " · " : "") + p.titulo + " · Manual de OpenFOAM";
-  const dets = new Map(bls.filter(x => x !== ele).map((x, k) => [x, el("details", { class: "bl", id: x.h.id, open: seguida || !ele && k === 0 }, el("summary", {}, el("i", { text: bls.indexOf(x) + 1 }), el("h2", {}, ...x.h.childNodes), el("em")), el("div", { class: "dentro" }, x.d))]));
-  const indice = { ruta: p.ruta, xs: bls.map(x => ({ s: x.h.id.slice(2), t: x.h.dataset.t, al: seguida ? () => dets.get(x).scrollIntoView({ behavior: quieto.matches ? "auto" : "smooth" }) : null })) };
-  const todo = v => dets.forEach(d => d.open = v), cods = ele ? [...ele.d.querySelectorAll(".cod")].filter(c => /[\w.]\/\w|^(All|\w+\.(py|C|H)\b)/.test(c.querySelector(".cod-c span").textContent)) : [];
-  const pliega = dets.size > 1 && !seguida && el("p", { class: "cuenta" }, el("span", { text: ele ? `El resto de esta guía: ${p.titulo}` : `${dets.size} apartados` }), el("span", {}, el("button", { class: "lim", type: "button", text: "Abrir todo", onclick: () => todo(true) }), " ", el("button", { class: "lim", type: "button", text: "Plegar todo", onclick: () => todo(false) })));
-  return el("div", { class: "pag" }, miga(t, ele ? el("a", { href: "#/" + p.ruta, text: p.titulo }) : el("span", { text: p.titulo })),
-    conLado(t, ele || seguida ? ruta : p.ruta, indice, el("div", { class: "opc" }, el("div", {}, el("h1", {}, ele ? [...ele.h.cloneNode(true).childNodes] : p.titulo), !ele && el("p", { class: "res", text: p.resumen }))),
-      ele ? el("section", { class: "bq elegido", id: ele.h.id }, cods.length > 1 && el("p", { class: "toca" }, el("b", { text: "Toca" }), cods.map(c => el("button", { class: "chip", type: "button", text: c.querySelector(".cod-c span").textContent, onclick: () => c.scrollIntoView({ behavior: quieto.matches ? "auto" : "smooth" }) }))), ele.d) : intro.childNodes.length > 0 && el("section", { class: "bq intro" }, intro),
-      pliega, [...dets.values()],
-      !ele && el("nav", { class: "pie", "aria-label": "Anterior y siguiente" }, a && el("a", { class: "q", href: "#/" + a.ruta }, el("i", { text: "←" }), el("span", {}, el("small", { text: "Antes" }), el("b", { text: a.titulo }))), s && el("a", { class: "q", href: "#/" + s.ruta }, el("i", { text: "→" }), el("span", {}, el("small", { text: "Después" }), el("b", { text: s.titulo })))),
-      !M.publico && el("p", { class: "origen" }, "Para corregir esta página: ", el("code", { text: "~/OpenFOAM/manual/" + p.fichero }))));
+  const dets = bls.map((x, k) => { const d = el("details", { class: "bl", id: x.h.id, open: seguida || k === 0 }, el("summary", {}, el("i", { text: k + 1 }), el("h2", {}, ...x.h.childNodes), el("em")), el("div", { class: "dentro" }, x.d)); return d; });
+  const cat = t && (t.catalogos || []).find(c => M.catalogos[c]);
+  const todo = v => dets.forEach(d => d.open = v);
+  return el("div", { class: "pag" }, el("div", { class: "cabt" }, el("div", {}, el("p", { class: "miga" }, t && el("a", { href: "#/tema/" + t.id, text: t.titulo })), el("h1", { text: p.titulo })), el("p", { class: "res", text: p.resumen })),
+    el("div", { class: "dos" }, el("nav", { class: "bq saltos", "aria-label": "Apartados" }, el("h2", { text: "Ir a" }), bls.map((x, k) => el("a", { href: `#/${p.ruta}/${x.h.id.slice(2)}`, "data-s": x.h.id, onclick: () => { dets[k].classList.add("ya"); dets[k].open = true; if (location.hash === `#/${p.ruta}/${x.h.id.slice(2)}`) dets[k].scrollIntoView({ behavior: quieto.matches ? "auto" : "smooth" }); } }, el("i", { text: k + 1 }), el("span", { text: x.h.dataset.t }))),
+        dets.length > 1 && el("p", { class: "cuenta" }, el("button", { class: "lim", type: "button", text: "Abrir todo", onclick: () => todo(true) }), el("button", { class: "lim", type: "button", text: "Plegar todo", onclick: () => todo(false) })),
+        cat && el("a", { class: "bot", href: "#/tema/" + t.id, text: "Elegir y comparar" })),
+      el("article", {}, intro.childNodes.length > 0 && el("section", { class: "bq intro" }, intro), dets,
+        el("nav", { class: "pie", "aria-label": "Anterior y siguiente" }, a && el("a", { class: "q", href: "#/" + a.ruta }, el("i", { text: "←" }), el("span", {}, el("small", { text: "Antes" }), el("b", { text: a.titulo }))), s && el("a", { class: "q", href: "#/" + s.ruta }, el("i", { text: "→" }), el("span", {}, el("small", { text: "Después" }), el("b", { text: s.titulo })))),
+        !M.publico && el("p", { class: "origen" }, "Para corregir esta página: ", el("code", { text: "~/OpenFOAM/manual/" + p.fichero })))));
 }
 
 /* ---- archivos, fallos, plantillas y glosario */
@@ -338,10 +306,6 @@ function lateral(rutas, elegida, destino, marca) {
   return nav;
 }
 const enlacePagina = r => porRuta.has(r) && el("p", { class: "ir" }, el("a", { class: "bot", href: "#/" + r, text: porRuta.get(r).titulo }));
-function seElige(ruta) {                                   // las opciones que escriben este fichero
-  const xs = Object.entries(M.catalogos).map(([cid, C]) => [cid, C, C.fichas.filter(f => (f.configurar || []).some(k => nomFich(k.titulo) === ruta))]).filter(x => x[2].length);
-  return xs.length > 0 && bloque("", "", "Se elige en", xs.map(([cid, C, fs]) => { const d = fs.filter(f => f.destacada), v = (d.length ? d : fs).slice(0, 6), t = temaCat(cid); return el("p", { class: "toca" }, el("b", { text: t.titulo }), v.map(f => el("a", { class: "bot chip", href: `#/catalogo/${cid}/${f.id}`, text: rotulo1(C, f) })), fs.length > v.length && el("a", { href: "#/tema/" + t.id, text: "y más" })); }));
-}
 function arbol(ruta) {
   const f = M.arbol.find(a => a.ruta === ruta) || M.arbol.find(a => a.ruta === "system/controlDict") || M.arbol[0]; if (!f) return nada();
   document.title = f.ruta + " · Manual de OpenFOAM";
@@ -349,8 +313,8 @@ function arbol(ruta) {
   return el("div", { class: "pag" }, cabecera("Qué hace cada archivo", "Elige un fichero del caso."), porRuta.has("empezar/diccionarios") && el("p", { class: "ir sube" }, el("a", { class: "bot", href: "#/empezar/diccionarios", text: "Cómo se escribe cualquiera de ellos" })),
     el("div", { class: "dos" }, lateral(M.arbol.map(a => a.ruta), f.ruta, "#/arbol/", r => OBL[M.arbol.find(a => a.ruta === r).obligatorio]),
       el("div", { class: "pila entra" }, bloque("fich", "", f.ruta, el("p", { class: "que" }, enLinea(f.que)), f.cuando && el("p", {}, el("b", { text: "Cuándo hace falta: " }), enLinea(f.cuando)), f.detalle && prosa(f.detalle), enlacePagina(f.pagina)),
-        seElige(f.ruta), f.ejemplo && codigo(f.ejemplo.replace(/\n$/, ""), LENG(f.ruta), "Ejemplo de " + f.ruta),
-        (f.claves || []).length > 0 && bloque("", "", "Qué lleva dentro", el("dl", { class: "claves" }, f.claves.flatMap(c => [el("dt", { text: c.k }), el("dd", {}, enLinea(c.v))]))))));
+        (f.claves || []).length > 0 && bloque("", "", "Qué lleva dentro", el("dl", { class: "claves" }, f.claves.flatMap(c => [el("dt", { text: c.k }), el("dd", {}, enLinea(c.v))]))),
+        f.ejemplo && codigo(f.ejemplo.replace(/\n$/, ""), LENG(f.ruta), "Ejemplo de " + f.ruta))));
 }
 const palabras = s => new Set(llano(s).match(/[a-z_][a-z0-9_:]{3,}/g) || []);
 function parecido(f, texto) {                            // 0-1: qué parte del mensaje conocido aparece en lo pegado
@@ -461,22 +425,16 @@ function caso() {
   pinta();
   return el("div", { class: "pag" }, cabecera("Revisar mi caso", "Antes de lanzarlo: qué lo va a parar y qué merece otra mirada."), el("div", { class: "dos" }, zona, sal));
 }
-function plantillas(resto) {                               // casos hechos: la orden de copiar, los ficheros y qué se cambia
-  const p = M.plantillas.find(x => resto === x.nombre || resto.startsWith(x.nombre + "/")), rec = porRuta.get("empezar/recetas");
-  document.title = "Casos hechos · Manual de OpenFOAM";
-  if (!p) return el("div", { class: "pag" }, cabecera("¿A cuál se parece el tuyo?", "Casos pequeños y completos: se copian, se cambian y se lanzan."), el("div", { class: "rejg" }, M.plantillas.map((x, i) => el("a", { class: "gu", href: "#/plantillas/" + x.nombre }, x.portada ? el("img", { class: "mini", src: `img/${x.portada}.webp`, alt: "", loading: "lazy" }) : el("i", { text: i + 1 }), el("b", { text: x.titulo || x.nombre }), el("small", { text: llana(x.que) })))),
-    el("section", { class: "bq guiast" }, el("div", { class: "gf" }, el("h2", { text: "Con variantes" }), el("div", {}, M.plantillas.flatMap(x => (x.variantes || []).map(([t, a]) => el("a", { href: "#/" + a }, t, el("small", { text: " · " + x.nombre })))))),
-      el("div", { class: "gf" }, el("h2", { text: "Aún sin caso hecho" }), el("div", {}, [["Sólido y fluido a la vez", "fisica/calor/fluido-y-solido-a-la-vez-cht"], ["Agua y aire", "catalogo/modulos/incompressibleVoF"], ["Ondas de choque", "catalogo/modulos/shockFluid"]].map(([t, a]) => el("a", { href: "#/" + a }, t, el("small", { text: " · qué tutorial copiar" }))))),
-      rec && el("div", { class: "gf" }, el("h2", { text: "Para decidir" }), el("div", {}, el("a", { href: "#/empezar/recetas", text: "Recetas por tipo de problema" })))));
-  const fs = Object.keys(p.ficheros), r = resto.slice(p.nombre.length + 1), dest = "~/OpenFOAM/Casos/" + p.nombre, trs = rec ? trozos(rec.texto) : [];
-  const recs = (p.receta || []).map(a => trs.find(x => { const m = /^## (.+)/.exec(x); return m && slug(llana(m[1])) === a; })).filter(Boolean);
-  return el("div", { class: "pag" }, el("nav", { class: "miga" }, el("a", { href: "#/plantillas", text: "Casos hechos" }), el("span", { text: "/" }), el("span", { text: p.nombre })), el("div", { class: "opc" }, el("div", {}, el("h1", { text: p.titulo || p.nombre }), el("p", { class: "res" }, enLinea(p.que)))),
-    codigo(`${M.publico ? `git clone ${M.publico.repo}\nmkdir -p ~/OpenFOAM/Casos\ncp -r ${M.publico.repo.split("/").pop()}` : "cp -r ~/OpenFOAM/manual"}/plantillas/${p.nombre} ${dest}\ncd ${dest} && ./Allrun`, "bash", "Copiarla y lanzarla"),
-    pestanas(fs.map(x => ({ titulo: x, codigo: p.ficheros[x] })), "", "Ficheros", fs.indexOf(r) >= 0 ? fs.indexOf(r) : fs.indexOf("Allrun"), x => { history.replaceState(null, "", `#/plantillas/${p.nombre}/${x.titulo}`); antes = `plantillas/${p.nombre}/${x.titulo}`; }),
-    (p.variantes || []).length > 0 && el("p", { class: "toca" }, el("b", { text: "Variantes" }), p.variantes.map(([t, a]) => el("a", { class: "bot chip", href: "#/" + a, text: t }))),
+function plantillas(resto) {
+  const p = M.plantillas.find(x => resto === x.nombre || resto.startsWith(x.nombre + "/"));
+  document.title = "Plantillas · Manual de OpenFOAM";
+  if (!p) return el("div", { class: "pag" }, cabecera("Plantillas", "Casos pequeños y completos: se copian, se cambian y se lanzan."), el("div", { class: "rejg" }, M.plantillas.map((x, i) => el("a", { class: "gu", href: "#/plantillas/" + x.nombre }, x.portada ? el("img", { class: "mini", src: `img/${x.portada}.webp`, alt: "", loading: "lazy" }) : el("i", { text: i + 1 }), el("b", { text: x.titulo || x.nombre }), el("small", { text: llana(x.que) })))));
+  const fs = Object.keys(p.ficheros), r = resto.slice(p.nombre.length + 1), dest = "~/OpenFOAM/Casos/" + p.nombre;
+  return el("div", { class: "pag" }, el("div", { class: "cabt" }, el("div", {}, el("p", { class: "miga" }, el("a", { href: "#/plantillas", text: "Plantillas" })), el("h1", { text: p.titulo || p.nombre })), el("p", { class: "res" }, enLinea(p.que))),
     el("div", { class: "rej" }, bloque("c4", "", "Cuándo usarla", el("p", {}, enLinea(p.cuando || ""))), bloque("c4", "", "Lo que tarda", el("p", {}, enLinea(p.tiempo || "Sin medir."))), bloque("c4", "", "Qué está comprobado", el("p", {}, enLinea(p.comprobada || "Nada."))),
-      (p.figuras || []).length > 0 && el("div", { class: "c12 figs" }, p.figuras.map(x => figura(x.id, x.pie, x.escala)))),
-    recs.map(x => el("section", { class: "bq elegido" }, el("h2", { text: "Qué decides en un caso así" + (recs.length > 1 ? ": " + llano(/^## (.+)/.exec(x)[1]) : "") }), prosa(x.replace(/^## .+\n/, "")))));
+      (p.figuras || []).length > 0 && el("div", { class: "c12 figs" }, p.figuras.map(x => figura(x.id, x.pie, x.escala))),
+      el("div", { class: "c12" }, codigo(`${M.publico ? `git clone ${M.publico.repo}\nmkdir -p ~/OpenFOAM/Casos\ncp -r ${M.publico.repo.split("/").pop()}` : "cp -r ~/OpenFOAM/manual"}/plantillas/${p.nombre} ${dest}\ncd ${dest} && ./Allrun`, "bash", "Copiarla y lanzarla")),
+      pestanas(fs.map(x => ({ titulo: x, codigo: p.ficheros[x] })), "", "Ficheros", fs.indexOf(r) >= 0 ? fs.indexOf(r) : fs.indexOf("Allrun"), x => { history.replaceState(null, "", `#/plantillas/${p.nombre}/${x.titulo}`); antes = `plantillas/${p.nombre}/${x.titulo}`; })));
 }
 function glosario() {
   document.title = "Glosario · Manual de OpenFOAM";
@@ -492,16 +450,15 @@ function trozos(md) {                                      // corta por ## sin c
 function indexar() {
   const limpia = t => t.replace(/```[^\n]*\n?/g, "\n").replace(/\]\([^)]*\)/g, "]").replace(/[*`>|\[\]]|!(?=[A-Z]+\n)/g, " ").replace(/\s+/g, " ");
   const I = [], pon = (tipo, h, t, sub, x, peso) => { const c = limpia(x); I.push({ tipo, h, t, sub, x: c, lt: llano(t), lp: llano(t.replace(/([a-z0-9])(?=[A-Z])/g, "$1 ")), ls: llano(sub), lx: llano(c), peso }); };
-  for (const [cid, C] of Object.entries(M.catalogos)) for (const f of C.fichas) pon("opción", `#/catalogo/${cid}/${f.id}`, C.titular ? f[C.titular] : f.id, C.titulo, [f.id, f.nombre, f.que, f.como, ...(f.ventajas || []), ...(f.inconvenientes || []), f.usar, f.evitar, "cómo se programa, se monta y se configura", ...(f.pasos || []).map(llana), ...(f.configurar || []).map(x => x.titulo + " " + x.codigo)].join(" "), f.destacada ? 3 : 2);
-  for (const [cid, C] of Object.entries(M.catalogos)) for (const d of C.decisiones) if (d.id) pon("opción", `#/situacion/${cid}/${d.id}`, d.titulo, C.titulo, [d.si, d.porque, "cómo se programa, se monta y se configura"].join(" "), 3);
+  for (const [cid, C] of Object.entries(M.catalogos)) for (const f of C.fichas) pon("opción", `#/catalogo/${cid}/${f.id}`, C.titular ? f[C.titular] : f.id, C.titulo, [f.id, f.nombre, f.que, f.como, ...(f.ventajas || []), ...(f.inconvenientes || []), f.usar, f.evitar].join(" "), f.destacada ? 3 : 2);
   for (const t of TEMAS) pon("tema", "#/tema/" + t.id, t.pregunta || t.titulo, "Temas", [t.titulo, t.que, ...(t.catalogos || []).map(c => M.catalogos[c] ? M.catalogos[c].pregunta + " elegir configurar comparar" : "")].join(" "), 3);
   for (const p of PAGS) trozos(p.texto).forEach((tr, i) => {
     const m = /^## (.+)\n?/.exec(tr), tit = m && llana(m[1]);
     pon("guía", "#/" + p.ruta + (m ? "/" + slug(tit) : ""), m ? p.titulo + " · " + tit : p.titulo, p.sec.titulo, (i ? "" : p.resumen + " " + p.etiquetas + " ") + tr.slice(m ? m[0].length : 0), i ? 1 : 2);
   });
-  for (const [cid, C] of Object.entries(M.catalogos)) for (const f of C.fichas) if (f.fondo) pon("a fondo", `#/catalogo/${cid}/${f.id}/a-fondo`, C.titular ? f[C.titular] : f.id, C.titulo, f.fondo.replace(/\$\$[\s\S]*?\$\$/g, " "), .35);
+  for (const [cid, C] of Object.entries(M.catalogos)) for (const f of C.fichas) if (f.fondo) pon("a fondo", `#/catalogo/${cid}/${f.id}/a-fondo`, C.titular ? f[C.titular] : f.id, C.titulo, f.fondo.replace(/\$\$[\s\S]*?\$\$/g, " "), .8);
   for (const a of M.arbol) pon("archivo", "#/arbol/" + a.ruta, a.ruta, "Qué hace cada archivo", [a.que, a.cuando, a.detalle, ...(a.claves || []).map(c => c.k + ": " + c.v + ".")].join(" "), 2);
-  for (const f of M.fallos) pon("fallo", "#/fallos/" + f.id, llana(f.sintoma), "Fallos", [f.mensaje, f.causa, f.arreglo].join(" "), .7);
+  for (const f of M.fallos) pon("fallo", "#/fallos/" + f.id, llana(f.sintoma), "Fallos", [f.mensaje, f.causa, f.arreglo].join(" "), 1.2);
   for (const g of M.glosario) pon("término", "#/glosario", g.termino, "Glosario", g.def, 1.2);
   for (const p of M.plantillas) pon("plantilla", "#/plantillas/" + p.nombre, p.titulo || p.nombre, "Plantillas", [p.que, p.cuando, ...Object.values(p.ficheros)].join(" "), 1);
   return I;
@@ -515,16 +472,14 @@ function marca(txt, pal) {                                // resalta sobre el te
   }
   return sal;
 }
-const SINONIMOS = ["programar programa programo programan montar monta monto configurar configura configuro codigo", "tuberia tubo conducto canal", "periodico ciclico cyclic", "paralelo nucleos decomposepar", "caida perdida", "calor termico termica temperatura", "ventilador rodete helice turbina agitador", "filtro poroso rejilla", "humos gases", "arrancar empezar", "continuar reanudar", "grafica graficas"].map(s => s.split(" "));
 function encuentra(q) {
   INDICE ||= indexar();
   const VACIAS = new Set("a al como con cual de del el en es la las lo los mi o para por que se si sin su un una y".split(" "));
   let pal = llano(q).split(/[\s,;¿?]+/).filter(Boolean); if (pal.some(p => !VACIAS.has(p))) pal = pal.filter(p => !VACIAS.has(p));
   const res = pal.map(p => {                               // siglas y palabras cortas, enteras; las largas valen también por su raíz
-    const x = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), g = SINONIMOS.find(s => s.includes(p)) || [p];
-    return [new RegExp(g.map(y => y.length < 4 ? `(?<![a-z0-9])${x(y)}(?![a-z0-9])` : x(y)).join("|"), "g"), p.length > 6 && /^[a-z]+$/.test(p) ? new RegExp("(?<![a-z0-9])" + p.slice(0, Math.max(5, p.length - 4)), "g") : null];
+    const x = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return [new RegExp(p.length < 4 ? `(?<![a-z0-9])${x(p)}(?![a-z0-9])` : x(p), "g"), p.length > 6 && /^[a-z]+$/.test(p) ? new RegExp("(?<![a-z0-9])" + p.slice(0, Math.max(5, p.length - 4)), "g") : null];
   });
-  const falla = esLog(q) || /\b(error|fall|fatal|diverg|revient|no converge|no arranca|bounding|floating|sigfpe)/.test(llano(q));    // los fallos solo van delante si se pregunta por uno
   const cuantas = (s, re) => re ? (s.match(re) || []).length : 0;
   let r = pal.length ? INDICE.map(e => {
     let n = 0, hay = 0;
@@ -533,7 +488,7 @@ function encuentra(q) {
       if (t || s || v) hay++;
       n += t * 14 + s * 5 + v + (e.lt === pal[i] ? 20 : 0);
     });
-    return [e, n * e.peso * (falla && e.tipo === "fallo" ? 3 : 1), hay];
+    return [e, n * e.peso, hay];
   }).filter(x => x[2]) : [];
   const todas = r.filter(x => x[2] === pal.length), parcial = !todas.length;
   r = (parcial ? r.map(x => [x[0], x[1] * x[2] * x[2], x[2]]) : todas).sort((a, b) => b[1] - a[1]);
@@ -564,30 +519,31 @@ function buscar(q) {
 }
 
 /* ---- marco */
+$("temas").append(...TEMAS.map((t, i) => el("a", { href: "#/tema/" + t.id, "data-t": t.id }, i ? el("i", { text: String(i).padStart(2, "0") }) : null, t.titulo)));
 let antes = null, vigia = null;
-const vigila = xs => { vigia = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) for (const x of document.querySelectorAll("[data-s]")) x.classList.toggle("aqui", x.dataset.s === e.target.id); }, { rootMargin: "-90px 0px -65% 0px" }); xs.forEach(d => vigia.observe(d)); };
 function ir() {
   let r; try { r = decodeURIComponent(location.hash.replace(/^#\/?/, "")); } catch (e) { r = ""; }
-  const [a, b, ...c] = r.split("/"), resto = r.slice(a.length + 1), pr = $("principal"), p = porRuta.get(a + "/" + b), seguida = p && /^\d+\./.test(p.titulo);
-  const nueva = M.rutas[r] || !p && b && M.rutas[a + "/" + b] && [M.rutas[a + "/" + b], ...c].join("/");    // enlaces guardados de antes de reordenar el manual
+  const [a, b, ...c] = r.split("/"), resto = r.slice(a.length + 1), pr = $("principal"), p = porRuta.get(a + "/" + b), base = p ? p.ruta : a === "catalogo" ? r.split("/").slice(0, 4).join("/") : a === "fallos" ? "fallos/" + (b || "") : r;
+  const nueva = !p && b && (M.rutas[r] || M.rutas[a + "/" + b] && [M.rutas[a + "/" + b], ...c].join("/"));    // enlaces guardados de antes de reordenar el manual
   if (nueva) { location.replace("#/" + nueva); return; }
-  const base = p ? (seguida ? p.ruta : r) : a === "catalogo" ? r.split("/").slice(0, 4).join("/") : a === "fallos" ? "fallos/" + (b || "") : r;
   if (base !== antes) {
-    const lados = () => document.querySelector(".lado, .rama"), viejo = lados(), alt = viejo ? viejo.scrollTop : 0, era = PIEZA, otra = !(a === "arbol" && (antes || "").startsWith("arbol")) && !(a === "fallos" && (antes || "").startsWith("fallos"));
-    pr.replaceChildren(p ? pagina(p, c.join("/")) : !r ? portada() : a === "tema" ? tema(b) : a === "catalogo" ? opcion(b, c[0], c[1]) : a === "comparar" ? comparar(b, c) : a === "situacion" ? situacion(b, c[0]) : a === "guias" ? guias() : a === "arbol" ? arbol(resto) : a === "fallos" ? fallos(b) : a === "caso" ? caso() : a === "plantillas" ? plantillas(resto) : a === "glosario" ? glosario() : a === "buscar" ? buscar(resto) : nada());
-    antes = base;
-    const nuevo = lados();                                // la lista de al lado se queda donde estaba; lo elegido, siempre a la vista
-    if (nuevo && (!otra || viejo && era === PIEZA)) nuevo.scrollTop = alt;
-    const el1 = nuevo && nuevo.classList.contains("lado") && nuevo.open && [...nuevo.querySelectorAll("[aria-current]")].pop();
-    if (el1) { const x = el1.getBoundingClientRect(), y = nuevo.getBoundingClientRect(); if (x.height && (x.top < y.top + 40 || x.bottom > y.bottom - 10)) nuevo.scrollTop += x.top - y.top - y.height / 3; }
+    const otra = antes === null || antes.split("/").slice(0, a === "plantillas" ? 2 : 1).join() !== base.split("/").slice(0, a === "plantillas" ? 2 : 1).join() || p || a === "catalogo" || a === "tema";
+    const cambia = () => {
+      const rama = document.querySelector(".rama"), alt = rama && rama.scrollTop;
+      pr.replaceChildren(p ? pagina(p) : !r ? portada() : a === "tema" ? tema(b) : a === "catalogo" ? ficha(b, c[0], c[1]) : a === "arbol" ? arbol(resto) : a === "fallos" ? fallos(b) : a === "caso" ? caso() : a === "plantillas" ? plantillas(resto) : a === "glosario" ? glosario() : a === "buscar" ? buscar(resto) : nada());
+      if (!otra && a === "arbol") { const x = document.querySelector(".rama"); if (x) x.scrollTop = alt; }
+    };
+    cambia(); antes = base;
     if (otra) { scrollTo(0, 0); if (document.activeElement === document.body || !document.activeElement.closest("#barra .busca")) pr.focus({ preventScroll: true }); }
-    const act = ["fallos", "caso", "plantillas"].includes(a) ? a : ["guias", "arbol", "glosario", "empezar"].includes(a) || b === "empezar" ? "guias" : a === "buscar" ? "" : "montar";
-    for (const x of $("consulta").children) x.dataset.z === act ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current");
+    const act = p ? (temaDe(p) || {}).id : a === "tema" ? b : a === "catalogo" ? (temaCat(b) || {}).id : null;
+    for (const x of $("temas").children) { if (x.dataset.t === act) { x.setAttribute("aria-current", "page"); x.scrollIntoView({ block: "nearest", inline: "nearest" }); } else x.removeAttribute("aria-current"); }
+    for (const x of $("consulta").children) ["#/" + a, "#/" + base].includes(x.getAttribute("href")) ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current");
     if (vigia) vigia.disconnect();
-    if (seguida) vigila(document.querySelectorAll("details.bl")); else if (a === "catalogo" && c[1]) vigila(document.querySelectorAll(".hondo h2"));
+    if (p) { vigia = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) for (const x of document.querySelectorAll(".saltos [data-s]")) x.classList.toggle("aqui", x.dataset.s === e.target.id); }, { rootMargin: "-120px 0px -65% 0px" }); document.querySelectorAll("details.bl").forEach(d => vigia.observe(d)); }
+    if (a === "catalogo" && c[1]) { vigia = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) for (const x of document.querySelectorAll(".saltos [data-s]")) x.classList.toggle("aqui", x.dataset.s === e.target.id); }, { rootMargin: "-120px 0px -65% 0px" }); document.querySelectorAll(".hondo h2").forEach(d => vigia.observe(d)); }
   }
   const dest = a === "catalogo" && c.length > 2 ? $("a-" + c.slice(2).join("/")) : p && c.length ? $("a-" + c.join("/")) : a === "fallos" && b ? $("f-" + b) : null;
-  if (dest && !dest.classList.contains("elegido")) { for (let d = dest; d; d = d.parentElement) if (d.nodeName === "DETAILS" && !d.open) { d.classList.add("ya"); d.open = true; } dest.scrollIntoView(); }
+  if (dest) { for (let d = dest; d; d = d.parentElement) if (d.nodeName === "DETAILS" && !d.open) { d.classList.add("ya"); d.open = true; } dest.scrollIntoView(); }
 }
 conSugerencias($("buscar"), $("sugiere"), 8);
 document.addEventListener("click", e => { if (!e.target.closest(".busca")) $("sugiere").replaceChildren(); });
