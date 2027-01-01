@@ -282,7 +282,7 @@ function leeLog(txt) {
   const t = txt.replace(/\r/g, "").replace(/^sigFpe :.*$/gm, ""), nums = re => [...t.matchAll(re)].map(m => +m[1]), S = {}, ult = a => a[a.length - 1];
   const i = t.search(/FOAM FATAL/), fin = i < 0 ? -1 : t.slice(i).search(/FOAM (exiting|aborting|parallel run exiting)/), E = i < 0 ? "" : t.slice(i, fin < 0 ? i + 60000 : i + fin);
   const ts = [...t.matchAll(/^Time = ([^\s]+)/gm)].map(m => m[1]), co = nums(/^Courant Number mean: \S+ max: (\S+)/gm), dt = nums(/^deltaT = (\S+)/gm), rec = (t.match(/^bounding /gm) || []).length;
-  S.fpe = /sigFpe::sigHandler|sigHandler\(int\)|Floating point exception|Excepción de coma flotante/.test(t); S.pronto = ts.length > 0 && ts.length < 60;
+  S.fpe = /sigFpe::sigHandler|(?<!sigSegv::)sigHandler\(int\)|Floating point exception|Excepción de coma flotante/.test(t); S.pronto = ts.length > 0 && ts.length < 60;
   S.deltat = dt.length > 5 && ult(dt) < Math.max(...dt) / 1000; S.courant = co.length > 5 && ult(co) > 10 && ult(co) > 5 * co.slice(0, -5).sort((a, b) => a - b)[Math.floor((co.length - 5) / 2)]; S.recorta = rec > 5 && /bounding /.test(t.slice(-4000));
   const casa = f => (f.firmas || []).some(x => x.split(" && ").every(c => c.split("|").every(y => /^@/.test(y)) ? c.split("|").some(y => S[y.slice(1)]) : c[0] === "!" ? !new RegExp(c.slice(1)).test(t) : new RegExp(c.split("|").filter(y => y[0] !== "@").join("|"), "m").test(t) || c.split("|").some(y => y[0] === "@" && S[y.slice(1)])));
   const xs = M.fallos.filter(casa), justos = xs.filter(f => !f.general), propios = justos.length ? justos : xs;

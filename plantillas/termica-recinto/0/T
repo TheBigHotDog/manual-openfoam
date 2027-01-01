@@ -44,9 +44,10 @@ boundaryField
 //        qr              qr;                   // campo que escribe fvDOM
 //        relaxation      0.3;
 //        qrRelaxation    0.3;
+//        qrPrevious      uniform 0;            // obligatoria en la 11: sin ella, foamRun revienta
 //        value           uniform 313.15;
 //    }
 //
-// Trata qr con el valor de la iteración anterior. A alta
-// temperatura eso puede hacer divergir una pared aislada: si te pasa, mira
-// qr-explicito-diverge en los fallos del manual.
+// Trata qr con el valor de la iteración anterior. Por eso radiationProperties
+// lleva solverFreq 1: con 10, esta misma pared diverge. Si aun así te pasa,
+// mira qr-explicito-diverge en los fallos del manual.

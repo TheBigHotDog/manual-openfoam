@@ -3,7 +3,7 @@
   "que": "Transitorio 2D (15 168 celdas) con kOmegaSST, PIMPLE, paso por Courant, coeficientes de fuerza, sondas y medias; trae al lado la configuración estacionaria equivalente para comparar fichero a fichero.",
   "cuando": "Para pasar un caso de estacionario a transitorio: qué cambia en controlDict, fvSchemes y fvSolution, cómo se elige el paso y cuándo se empieza a promediar. Es demostrativa: un cálculo 2D no reproduce la estela 3D real, así que no uses su Cd ni su Cl como dato.",
   "tiempo": "Algo más de 7 minutos en 1 núcleo.",
-  "comprobada": "Calculada entera el 31/12/2026: suelta vórtices regulares, con Strouhal 0,24 y Cd medio 1,47. En los ensayos se miden alrededor de 0,2 y 1,2: la diferencia es la esperable de un cálculo 2D. La configuración estacionaria que trae al lado carga, pero no se ha calculado.",
+  "comprobada": "Calculada entera el 31/12/2026: suelta vórtices regulares, con Strouhal 0,24 y Cd medio 1,47. En los ensayos se miden alrededor de 0,2 y 1,2: la diferencia es la esperable de un cálculo 2D. La configuración estacionaria que trae al lado llega a sus 1000 iteraciones sin converger (los residuos de la velocidad se quedan hacia 0,01–0,02), que es lo esperable con una estela que oscila: sirve de campo inicial, no de resultado.",
   "portada": "urans-cilindro-u",
   "figuras": [
     {

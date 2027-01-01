@@ -13,12 +13,12 @@ fvDOMCoeffs
     nPhi        3;                      // ángulos en 90° del plano x-y
     nTheta      4;                      // ángulos en 180° desde z: SIEMPRE PAR
     tolerance   1e-3;
-    maxIter     1;                      // vueltas por resolución (1 con solverFreq)
+    maxIter     1;                      // vueltas por resolución
 }
 // Rayos en 3D: 4*nPhi*nTheta = 48. En un caso 2D como este, OpenFOAM no usa
 // nTheta y crea 4*nPhi = 12.
 
-solverFreq      10;                     // resuelve la radiación cada 10 iteraciones
+solverFreq      1;                      // en cada iteración: con 10, las paredes adiabáticas divergen
 
 absorptionEmissionModel constant;
 
