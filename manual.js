@@ -161,7 +161,7 @@ function catalogo(cid) {                                   // a la izquierda, fi
     const sel = [f, ...E.con[f.id].map(i => por.get(i))], quita = x => el("button", { type: "button", class: "equis", "aria-label": "Quitar " + rot(x), text: "×", onclick: () => cambia(() => E.con[f.id] = E.con[f.id].filter(i => i !== x.id)) });
     const fila = (t, g, cl) => sel.some(x => { const v = g(x); return v && v.length !== 0; }) && el("tr", { class: cl }, el("th", { scope: "row", text: t }), sel.map(x => el("td", {}, g(x))));
     return el("div", { class: "tabla", tabindex: "0" }, el("table", { class: "t n" + sel.length }, el("thead", {}, el("tr", {}, el("td"), sel.map((x, i) => el("th", { scope: "col" }, el("a", { href: `#/catalogo/${cid}/${x.id}`, text: rot(x) }), i > 0 && quita(x))))),
-      el("tbody", {}, fila("Cómo se ve", foto, "fot"), fila("Qué hace", x => enLinea(x.como || x.que)), fila("Para qué sirve", x => enLinea(x.usar)), fila("Cuándo no", x => enLinea(x.evitar)),
+      el("tbody", {}, fila("En dibujo", x => x.dibujo ? figura(x.dibujo.img, x.dibujo.pie) : "", "fot"), fila("Cómo se ve", foto, "fot"), fila("Qué hace", x => enLinea(x.como || x.que)), fila("Para qué sirve", x => enLinea(x.usar)), fila("Cuándo no", x => enLinea(x.evitar)),
         C.comparar.map(c => fila(c.titulo, x => enLinea(x.comparar[c.k] || ""), new Set(sel.map(x => x.comparar[c.k] || "")).size === 1 ? "igual" : "")), fila("A favor", x => lista(x.ventajas || [], "pro")), fila("En contra", x => lista(x.inconvenientes || [], "con")))));
   };
   const elige = f => {                                     // «Comparar con»: primero los parecidos
@@ -175,7 +175,7 @@ function catalogo(cid) {                                   // a la izquierda, fi
       ab && el("div", { class: "fid", id: n + "-d" }, el("div", { class: "fip" }, elige(f), f.fondo && el("a", { class: "bot", href: `#/catalogo/${cid}/${f.id}/a-fondo`, text: "Ecuaciones" })), con && compara(f), con ? deCual(f) : modelo(cid, f, E))); };
   const deCual = f => {                                    // comparando: los ficheros, del que se elija
     const sel = [f, ...E.con[f.id].map(i => por.get(i))], x = sel.find(y => y.id === E.mon[f.id]) || f;
-    return el("div", { class: "modelo" }, montaje(cid, x, E, el("div", { class: "fg" }, sel.map(y => el("button", { type: "button", class: "chip", "data-f": `n-${f.id}-${y.id}`, "aria-pressed": String(y === x), text: rot(y), onclick: () => cambia(() => E.mon[f.id] = y.id) })))));
+    return el("div", { class: "modelo" }, apartado("↓", "monta", "Cómo se monta", "elige cuál", montaje(cid, x, E, el("div", { class: "fg" }, sel.map(y => el("button", { type: "button", class: "chip", "data-f": `n-${f.id}-${y.id}`, "aria-pressed": String(y === x), text: rot(y), onclick: () => cambia(() => E.mon[f.id] = y.id) }))))));
   };
   function pinta() {
     const d = C.decisiones[E.dec], filtrando = !!d || Object.values(E.f).some(Boolean);
@@ -236,22 +236,24 @@ function montaje(cid, f, E, arriba) {
   if (ce && ce.resto.length) ce.resto[0].antes = el("h3", { text: "El resto del caso, igual" });
   const xs = ce ? [...ce.suyos, ...coef, ...ce.resto] : k, e = xs.findIndex(x => nomFich(x.titulo) === E.fich), pasos = (f.pasos || []).filter(x => !ce || !YA_HECHO.test(x));
   const base = ce && el("a", { href: "#/plantillas/" + ce.x.base, text: ce.x.base });
-  return el("section", { class: "mmon" }, el("h3", { text: "Cómo se monta" }), arriba,
+  return el("div", { class: "mmon" }, arriba,
     ce && el("div", { class: "sobre" }, el("p", {}, ce.x.ya ? ["Ya viene montado en la plantilla ", base, ": cópiala y lanza ", el("code", { text: ce.x.ya }), "."] : ["El caso entero, a partir de la plantilla ", base, ". En amarillo, lo que cambia.", ce.x.fuera.length > 0 && [" Se borra ", ce.x.fuera.map((r, i) => [i ? ", " : "", el("code", { text: r })]), "."]], ce.x.probado && [" ", el("b", { text: "Probado" }), ": " + ce.x.probado + "."]),
       el("button", { type: "button", text: "Copiar el caso entero", title: "Las órdenes que crean el caso, para pegar en una terminal", onclick: ev => copiar(ce.guion(), ev.target) })),
     xs.length > 0 && pestanas(xs, "", "Ficheros", Math.max(0, e), x => E.fich = nomFich(x.titulo)),
     (pasos.length > 0 || ce || f.tutorial) && el("div", { class: "mpas" }, el("h4", { text: ce ? "Para llevarlo a tu caso" : "Pasos" }), el("ol", {}, ce && el("li", { text: "Pon tus nombres de contorno y tus valores de entrada en los ficheros de 0/." }), pasos.map(x => el("li", {}, enLinea(x))), f.tutorial && el("li", {}, "Tutorial que lo usa: ", el("code", { text: "$FOAM_TUTORIALS/" + f.tutorial.replace(/^.*tutorials\//, "") })))));
 }
+const apartado = (n, cl, t, sub, ...x) => el("section", { class: "mse m" + cl }, el("header", {}, el("i", { text: n }), el("h3", { text: t }), sub && el("span", { text: sub })), el("div", { class: "mcu" }, ...x));
 function modelo(cid, f, E) {
   const C = M.catalogos[cid], fs = (f.fallos || []).map(i => M.fallos.find(x => x.id === i)).filter(Boolean), ps = (f.paginas || []).map(r => porRuta.get(r)).filter(Boolean);
+  const imgs = [f.dibujo, f.foto].filter(Boolean), caja = (cl, t, ...x) => el("div", { class: "caja " + cl }, el("h4", { text: t }), ...x); let n = 1;
   return el("div", { class: "modelo" },
-    el("section", { class: "mque" + (f.foto ? " confoto" : "") }, f.foto && el("div", { class: "ufoto" }, figura(f.foto.img, f.foto.pie, f.foto.escala)),
-      el("div", { class: "mtres" }, [["Qué hace", f.como || f.que], ["Para qué sirve", f.usar], ["Cuándo no", f.evitar]].filter(x => x[1]).map(([t, x]) => el("div", {}, el("h3", { text: t }), el("p", {}, enLinea(x))))),
-      el("dl", { class: "udat" }, C.comparar.filter(c => f.comparar[c.k]).map(c => el("div", {}, el("dt", { text: c.titulo }), el("dd", {}, enLinea(f.comparar[c.k])))))),
-    montaje(cid, f, E),
-    el("section", { class: "ucara" }, el("div", {}, el("h3", { text: "A favor" }), lista(f.ventajas || [], "pro")), el("div", {}, el("h3", { text: "En contra" }), lista(f.inconvenientes || [], "con"))),
-    (fs.length > 0 || ps.length > 0) && el("section", { class: "ucara" }, fs.length > 0 && el("div", {}, el("h3", { text: "Si falla" }), el("ul", { class: "fa" }, fs.map(y => el("li", {}, el("a", { href: "#/fallos/" + y.id }, llana(y.sintoma)))))),
-      ps.length > 0 && el("div", {}, el("h3", { text: "Para saber más" }), el("ul", { class: "fa" }, ps.map(y => el("li", {}, el("a", { href: "#/" + y.ruta, text: y.titulo })))))));
+    apartado(n++, "que", "Qué es", "la idea", el("div", { class: "mide" + (imgs.length ? "" : " solo") }, imgs.length > 0 && el("div", { class: "mfig" }, imgs.map(x => figura(x.img, x.pie, x.escala))),
+      el("div", { class: "mtres" }, [["", "Qué hace", f.como || f.que], ["si", "Para qué sirve", f.usar], ["no", "Cuándo no", f.evitar]].filter(x => x[2]).map(([c, t, x]) => caja(c, t, el("p", {}, enLinea(x)))))),
+      el("dl", { class: "mdat" }, C.comparar.filter(c => f.comparar[c.k]).map(c => el("div", {}, el("dt", { text: c.titulo }), el("dd", {}, enLinea(f.comparar[c.k])))))),
+    apartado(n++, "monta", "Cómo se monta", "el código", montaje(cid, f, E)),
+    apartado(n++, "val", "¿Me conviene?", "a favor y en contra", el("div", { class: "mdos" }, caja("si", "A favor", lista(f.ventajas || [], "pro")), caja("no", "En contra", lista(f.inconvenientes || [], "con")))),
+    (fs.length > 0 || ps.length > 0) && apartado(n++, "mas", "Si algo falla", "y dónde seguir", el("div", { class: "mdos" }, fs.length > 0 && caja("ojo", "Fallos típicos", el("ul", { class: "fa" }, fs.map(y => el("li", {}, el("a", { href: "#/fallos/" + y.id }, llana(y.sintoma)))))),
+      ps.length > 0 && caja("", "Guías", el("ul", { class: "fa" }, ps.map(y => el("li", {}, el("a", { href: "#/" + y.ruta, text: y.titulo }))))))));
 }
 
 function ficha(cid, id, ver) {
@@ -263,7 +265,7 @@ function ficha(cid, id, ver) {
     el("p", { class: "ir" }, hondo ? el("a", { class: "bot", href: yo, text: "← Volver a " + rot(f) }) : [f.fondo && el("a", { class: "bot", href: yo + "/a-fondo", text: "Ecuaciones" }),
       el("button", { type: "button", text: "Comparar con otros", onclick: () => { Object.assign(E, { f: {}, dec: -1, pocas: false, ir: `m-${cid}-${f.id.replace(/\W/g, "_")}` }); E.abre.add(f.id); if (!(E.con[f.id] || []).length && pars[0]) E.con[f.id] = [pars[0].id]; location.hash = "#/tema/" + t.id; } })]));
   if (hondo) return el("div", { class: "pag" }, cab, aFondo(f, yo.slice(2) + "/a-fondo", pars.filter(x => x.fondo), cid, rot, ps));
-  return el("div", { class: "pag" }, cab, el("div", { class: "bq" }, modelo(cid, f, E)),
+  return el("div", { class: "pag" }, cab, modelo(cid, f, E),
     pars.length > 0 && bloque("", "", "Parecidos", el("div", { class: "pars lado3" }, pars.map(x => el("a", { class: "par", href: `#/catalogo/${cid}/${x.id}` }, el("b", { text: rot(x) }), el("small", { text: llana(x.que) }))))));
 }
 
