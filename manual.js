@@ -154,7 +154,7 @@ function tema(id) {                                        // título, atajos, c
 const MAXCMP = 3;
 function catalogo(cid) {                                   // a la izquierda, filtros; a la derecha, la lista: cada uno se abre al pincharlo y se compara con otros
   const C = M.catalogos[cid], por = new Map(C.fichas.map(f => [f.id, f])), dest = C.fichas.filter(f => f.destacada);
-  const rot = f => C.titular ? f[C.titular] : f.id, E = ESTADO[cid] ||= { f: {}, dec: -1, pocas: false, masDec: false, abre: new Set(), con: {} };
+  const rot = f => C.titular ? f[C.titular] : f.id, E = ESTADO[cid] ||= { f: {}, dec: -1, pocas: false, masDec: false, abre: new Set(), con: {}, mon: {}, fich: "" };
   const caja = el("div", { class: "cat" }), cambia = f => mueve(() => { f(); pinta(); }), idf = f => `m-${cid}-${f.id.replace(/\W/g, "_")}`;
   const foto = f => f.foto ? figura(f.foto.img, f.foto.pie, f.foto.escala) : "";
   const compara = f => {                                   // tabla: el abierto y los que se han puesto a su lado
@@ -163,21 +163,31 @@ function catalogo(cid) {                                   // a la izquierda, fi
     return el("div", { class: "tabla", tabindex: "0" }, el("table", { class: "t n" + sel.length }, el("thead", {}, el("tr", {}, el("td"), sel.map((x, i) => el("th", { scope: "col" }, el("a", { href: `#/catalogo/${cid}/${x.id}`, text: rot(x) }), i > 0 && quita(x))))),
       el("tbody", {}, fila("Cómo se ve", foto, "fot"), fila("Qué hace", x => enLinea(x.como || x.que)), fila("Para qué sirve", x => enLinea(x.usar)), fila("Cuándo no", x => enLinea(x.evitar)),
         C.comparar.map(c => fila(c.titulo, x => enLinea(x.comparar[c.k] || ""), new Set(sel.map(x => x.comparar[c.k] || "")).size === 1 ? "igual" : "")), fila("A favor", x => lista(x.ventajas || [], "pro")), fila("En contra", x => lista(x.inconvenientes || [], "con")),
-        el("tr", {}, el("td"), sel.map(x => el("td", {}, el("a", { class: "bot", href: `#/catalogo/${cid}/${x.id}`, text: "Configurar" })))))));
+        el("tr", {}, el("td"), sel.map(x => el("td", {}, el("button", { type: "button", text: "Cómo se monta", onclick: () => cambia(() => E.mon[f.id] = x.id) })))))));
   };
   const solo = f => el("div", { class: "uno" + (f.foto ? "" : " sinfoto") }, f.foto && el("div", { class: "ufoto" }, foto(f)),
     el("div", { class: "utxt" }, el("h4", { text: "Qué hace" }), el("p", {}, enLinea(f.como || f.que)), el("h4", { text: "Para qué sirve" }), el("p", {}, enLinea(f.usar)), el("h4", { text: "Cuándo no" }), el("p", {}, enLinea(f.evitar))),
     el("dl", { class: "udat" }, C.comparar.filter(c => f.comparar[c.k]).map(c => el("div", {}, el("dt", { text: c.titulo }), el("dd", {}, enLinea(f.comparar[c.k]))))),
     el("div", { class: "ucara" }, el("div", {}, el("h4", { text: "A favor" }), lista(f.ventajas || [], "pro")), el("div", {}, el("h4", { text: "En contra" }), lista(f.inconvenientes || [], "con"))));
+  const monta = f => {                                     // pasos, ficheros con su código y fallos; si se compara, se elige de cuál
+    const sel = [f, ...(E.con[f.id] || []).map(i => por.get(i))], x = sel.find(y => y.id === E.mon[f.id]) || f, k = x.configurar || [], fs = (x.fallos || []).map(i => M.fallos.find(y => y.id === i)).filter(Boolean), ps = (x.paginas || []).map(r => porRuta.get(r)).filter(Boolean);
+    const e = k.findIndex(y => y.titulo.split(" ")[0] === E.fich);
+    return el("div", { class: "monta" }, sel.length > 1 && el("div", { class: "fg" }, sel.map(y => el("button", { type: "button", class: "chip", "data-f": `n-${f.id}-${y.id}`, "aria-pressed": String(y === x), text: rot(y), onclick: () => cambia(() => E.mon[f.id] = y.id) }))),
+      (x.pasos || []).length > 0 && el("div", {}, el("h4", { text: "Pasos" }), el("ol", {}, x.pasos.map(y => el("li", {}, enLinea(y))))),
+      k.length > 0 && el("div", {}, el("h4", { text: k.length === 1 ? "El fichero que cambia" : "Los ficheros que cambian" }), pestanas(k, "", "Ficheros", e < 0 ? 0 : e, y => E.fich = y.titulo.split(" ")[0])),
+      (fs.length > 0 || ps.length > 0 || x.tutorial) && el("div", { class: "ucara" }, fs.length > 0 && el("div", {}, el("h4", { text: "Fallos típicos" }), el("ul", { class: "fa" }, fs.map(y => el("li", {}, el("a", { href: "#/fallos/" + y.id }, llana(y.sintoma)))))),
+        (ps.length > 0 || x.tutorial) && el("div", {}, el("h4", { text: "Para saber más" }), el("ul", { class: "fa" }, ps.map(y => el("li", {}, el("a", { href: "#/" + y.ruta, text: y.titulo }))), x.tutorial && el("li", {}, "Tutorial: ", el("code", { text: "$FOAM_TUTORIALS/" + x.tutorial.replace(/^.*tutorials\//, "") }))))));
+  };
   const elige = f => {                                     // «Comparar con»: primero los parecidos
     const ya = [f.id, ...(E.con[f.id] || [])], lib = C.fichas.filter(x => !ya.includes(x.id)), par = (f.parecidas || []).map(i => por.get(i)).filter(x => x && lib.includes(x)), op = x => el("option", { value: x.id, text: rot(x) });
-    return ya.length < MAXCMP && el("label", { class: "ccon" }, ya.length > 1 ? "Y también con" : "Comparar con", el("select", { "data-f": "c-" + f.id, onchange: e => { const v = e.target.value; if (v) cambia(() => E.con[f.id] = [...(E.con[f.id] || []), v]); } }, el("option", { value: "", text: "elige otro…" }),
+    return ya.length < MAXCMP && el("label", { class: "ccon" }, ya.length > 1 ? "Y también con" : "Comparar con", el("select", { "data-f": "c-" + f.id, onchange: e => { const v = e.target.value; if (v) cambia(() => { E.con[f.id] = [...(E.con[f.id] || []), v]; delete E.mon[f.id]; }); } }, el("option", { value: "", text: "elige otro…" }),
       par.length > 0 && el("optgroup", { label: "Parecidos" }, par.map(op)), [...new Set(C.fichas.map(x => x.grupo))].map(g => [g, lib.filter(x => x.grupo === g && !par.includes(x))]).filter(x => x[1].length).map(([g, xs]) => el("optgroup", { label: g }, xs.map(op)))));
   };
   const fila = f => { const ab = E.abre.has(f.id), con = (E.con[f.id] || []).length > 0, n = idf(f);
     return el("article", { class: "fi" + (ab ? " ab" : "") + (f.destacada ? " dest" : ""), id: n, style: "view-transition-name:" + n },
       el("button", { type: "button", class: "fib", "data-f": "a-" + f.id, "aria-expanded": String(ab), "aria-controls": n + "-d", onclick: () => cambia(() => ab ? E.abre.delete(f.id) : E.abre.add(f.id)) }, el("b", { text: rot(f) }), el("span", { text: llana(f.que) }), f.comparar.coste ? el("small", { text: "coste " + llana(f.comparar.coste).split(/[,;]/)[0].replace(/^sin coste$/, "nulo") }) : el("small")),
-      ab && el("div", { class: "fid", id: n + "-d" }, con ? compara(f) : solo(f), el("p", { class: "ir" }, elige(f), !con && el("a", { class: "bot", href: `#/catalogo/${cid}/${f.id}`, text: "Configurar" }), !con && f.fondo && el("a", { class: "bot", href: `#/catalogo/${cid}/${f.id}/a-fondo`, text: "A fondo" })))); };
+      ab && el("div", { class: "fid", id: n + "-d" }, el("div", { class: "fip" }, [[con ? "Comparación" : "Qué es", false], ["Cómo se monta", true]].map(([x, m]) => el("button", { type: "button", "data-f": `t-${f.id}-${m}`, "aria-pressed": String(m === !!E.mon[f.id]), text: x, onclick: () => cambia(() => { if (m) E.mon[f.id] ||= f.id; else delete E.mon[f.id]; }) })), elige(f)),
+        E.mon[f.id] ? monta(f) : con ? compara(f) : solo(f), f.fondo && el("p", { class: "ir" }, el("a", { class: "bot", href: `#/catalogo/${cid}/${f.id}/a-fondo`, text: con || E.mon[f.id] ? rot(f) + " a fondo" : "A fondo" })))); };
   function pinta() {
     const d = C.decisiones[E.dec], filtrando = !!d || Object.values(E.f).some(Boolean);
     const pasa = f => C.filtros.every(x => !E.f[x.k] || (f.filtros[x.k] || []).includes(E.f[x.k])) && (!d || d.fichas.includes(f.id));
@@ -230,7 +240,7 @@ function ficha(cid, id, ver) {
       bloque("c6", N(), "Cuándo sí", el("p", {}, enLinea(f.usar))), bloque("c6", N(), "Cuándo no", el("p", {}, enLinea(f.evitar))),
       (f.configurar || []).length > 0 && pestanas(f.configurar, N(), "Configurar"),
       abajo.map(([tit, ...h], i) => bloque(abajo.length === 1 ? "c12" : abajo.length === 2 ? "c6" : ["c5", "c4", "c3"][i], N(), tit, ...h))),
-    el("p", { class: "ir" }, el("button", { type: "button", text: "Comparar con otras", onclick: () => { const e = ESTADO[cid] ||= { f: {}, dec: -1, pocas: false, masDec: false, abre: new Set(), con: {} }; Object.assign(e, { f: {}, dec: -1, pocas: false, ir: `m-${cid}-${f.id.replace(/\W/g, "_")}` }); e.abre.add(f.id); if (!(e.con[f.id] || []).length && pars[0]) e.con[f.id] = [pars[0].id]; location.hash = "#/tema/" + t.id; } }), ps.map(p => el("a", { class: "bot", href: "#/" + p.ruta, text: p.titulo }))));
+    el("p", { class: "ir" }, el("button", { type: "button", text: "Comparar con otras", onclick: () => { const e = ESTADO[cid] ||= { f: {}, dec: -1, pocas: false, masDec: false, abre: new Set(), con: {}, mon: {}, fich: "" }; Object.assign(e, { f: {}, dec: -1, pocas: false, ir: `m-${cid}-${f.id.replace(/\W/g, "_")}` }); e.abre.add(f.id); if (!(e.con[f.id] || []).length && pars[0]) e.con[f.id] = [pars[0].id]; location.hash = "#/tema/" + t.id; } }), ps.map(p => el("a", { class: "bot", href: "#/" + p.ruta, text: p.titulo }))));
 }
 
 /* ---- «A fondo»: el texto largo de una ficha (afondo/CATALOGO/ID.md), con su índice al lado */
