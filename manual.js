@@ -51,9 +51,12 @@ async function copiar(txt, boton) {
   }
   boton.textContent = bien ? "Copiado" : "No se pudo copiar"; setTimeout(() => boton.textContent = "Copiar", 1600);
 }
+/* Identifica un fragmento por su contenido, sin comentarios ni espacios: igual que huella() de construir.py. Si cambia el fragmento, deja de constar como probado. */
+function huella(txt) { let h = 2166136261; for (const c of txt.replace(/\/\/[^\n]*/g, "").replace(/\s+/g, "")) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h.toString(16).padStart(8, "0"); }
+const sello = (txt, leng) => { const d = leng === "foam" && (M.probado || {})[huella(txt)]; return d ? el("small", { class: "sello" }, el("b", { text: "Probado" }), " " + d) : null; };
 const codigo = (txt, leng, titulo) => el("div", { class: "cod" },
-  el("div", { class: "cod-c" }, el("span", { text: titulo || { foam: "OpenFOAM", bash: "Terminal", python: "Python", cpp: "C++" }[leng] || "Texto" }), el("button", { type: "button", text: "Copiar", onclick: e => copiar(txt, e.target) })),
-  el("pre", { tabindex: "0" }, el("code", {}, colorea(txt, leng))));
+  el("div", { class: "cod-c" }, el("span", { text: titulo || { foam: "OpenFOAM", bash: "Terminal", python: "Python", cpp: "C++" }[leng] || "Texto" }), el("button", { type: "button", text: "Copiar", onclick: e => copiar(txt.replace(/\n*$/, "\n"), e.target) })),
+  el("pre", { tabindex: "0" }, el("code", {}, colorea(txt, leng))), sello(txt, leng));
 
 /* ---- Markdown */
 const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -117,6 +120,7 @@ function portada() {
   document.title = "Manual de OpenFOAM";
   const q = [["#/tema/empezar", "Quiero montar un caso desde cero", "Ocho pasos, de la carpeta vacía al resultado que te crees."],
     ["#/empezar/recetas", "Quiero partir de un caso parecido al mío", "Ocho tipos de problema: qué elegir y de qué plantilla o tutorial copiar."],
+    ["#/caso", "Quiero revisar mi caso", "Elige su carpeta y te dice, antes de lanzarlo, qué lo va a parar."],
     ["#/fallos", "Quiero arreglar un error", `Pega el log y te dice qué ha pasado y dónde. ${M.fallos.length} fallos con su arreglo.`],
     ["#/arbol", "Quiero saber qué hace un archivo", `El árbol de un caso: ${M.arbol.length} ficheros, con ejemplo.`],
     ["#/empezar/ordenes", "No recuerdo la orden", "La chuleta: una línea por orden, agrupadas por lo que quieres hacer."]];
@@ -147,16 +151,37 @@ function tema(id) {                                        // título, atajos, c
     (t.atajos || []).length > 0 && el("nav", { class: "fg atajos", "aria-label": "Atajos" }, el("b", { text: "Ir directo a" }), t.atajos.map(x => el("a", { class: "bot chip", href: "#/" + x.a, text: x.t })), cs.length > 0 && el("button", { class: "chip", type: "button", text: "Guías ↓", onclick: () => gs.scrollIntoView({ behavior: quieto.matches ? "auto" : "smooth" }) })),
     cs.map(c => catalogo(c)), gs, pie.length > 0 && el("div", { class: "rej piet" }, pie.map(([tit, ...h]) => bloque({ 1: "c12", 2: "c6", 3: "c4", 4: "c3" }[pie.length], "", tit, ...h))));
 }
-function catalogo(cid) {
+const MAXCMP = 3;
+function catalogo(cid) {                                   // a la izquierda, filtros; a la derecha, la lista: cada uno se abre al pincharlo y se compara con otros
   const C = M.catalogos[cid], por = new Map(C.fichas.map(f => [f.id, f])), dest = C.fichas.filter(f => f.destacada);
-  const rot = f => C.titular ? f[C.titular] : f.id, E = ESTADO[cid] ||= { f: {}, dec: -1, todas: false, masDec: false, cmp: C.inicial || dest.slice(0, 2).map(f => f.id) };
-  const caja = el("div", { class: "tres" });
-  const conmuta = i => E.cmp = E.cmp.includes(i) ? E.cmp.filter(x => x !== i) : [...E.cmp, i].slice(-3);
-  const cambia = f => mueve(() => { f(); pinta(); });
+  const rot = f => C.titular ? f[C.titular] : f.id, E = ESTADO[cid] ||= { f: {}, dec: -1, pocas: false, masDec: false, abre: new Set(), con: {} };
+  const caja = el("div", { class: "cat" }), cambia = f => mueve(() => { f(); pinta(); }), idf = f => `m-${cid}-${f.id.replace(/\W/g, "_")}`;
+  const foto = f => f.foto ? figura(f.foto.img, f.foto.pie, f.foto.escala) : "";
+  const compara = f => {                                   // tabla: el abierto y los que se han puesto a su lado
+    const sel = [f, ...E.con[f.id].map(i => por.get(i))], quita = x => el("button", { type: "button", class: "equis", "aria-label": "Quitar " + rot(x), text: "×", onclick: () => cambia(() => E.con[f.id] = E.con[f.id].filter(i => i !== x.id)) });
+    const fila = (t, g, cl) => sel.some(x => { const v = g(x); return v && v.length !== 0; }) && el("tr", { class: cl }, el("th", { scope: "row", text: t }), sel.map(x => el("td", {}, g(x))));
+    return el("div", { class: "tabla", tabindex: "0" }, el("table", { class: "t n" + sel.length }, el("thead", {}, el("tr", {}, el("td"), sel.map((x, i) => el("th", { scope: "col" }, el("a", { href: `#/catalogo/${cid}/${x.id}`, text: rot(x) }), i > 0 && quita(x))))),
+      el("tbody", {}, fila("Cómo se ve", foto, "fot"), fila("Qué hace", x => enLinea(x.como || x.que)), fila("Para qué sirve", x => enLinea(x.usar)), fila("Cuándo no", x => enLinea(x.evitar)),
+        C.comparar.map(c => fila(c.titulo, x => enLinea(x.comparar[c.k] || ""), new Set(sel.map(x => x.comparar[c.k] || "")).size === 1 ? "igual" : "")), fila("A favor", x => lista(x.ventajas || [], "pro")), fila("En contra", x => lista(x.inconvenientes || [], "con")),
+        el("tr", {}, el("td"), sel.map(x => el("td", {}, el("a", { class: "bot", href: `#/catalogo/${cid}/${x.id}`, text: "Configurar" })))))));
+  };
+  const solo = f => el("div", { class: "uno" + (f.foto ? "" : " sinfoto") }, f.foto && el("div", { class: "ufoto" }, foto(f)),
+    el("div", { class: "utxt" }, el("h4", { text: "Qué hace" }), el("p", {}, enLinea(f.como || f.que)), el("h4", { text: "Para qué sirve" }), el("p", {}, enLinea(f.usar)), el("h4", { text: "Cuándo no" }), el("p", {}, enLinea(f.evitar))),
+    el("dl", { class: "udat" }, C.comparar.filter(c => f.comparar[c.k]).map(c => el("div", {}, el("dt", { text: c.titulo }), el("dd", {}, enLinea(f.comparar[c.k]))))),
+    el("div", { class: "ucara" }, el("div", {}, el("h4", { text: "A favor" }), lista(f.ventajas || [], "pro")), el("div", {}, el("h4", { text: "En contra" }), lista(f.inconvenientes || [], "con"))));
+  const elige = f => {                                     // «Comparar con»: primero los parecidos
+    const ya = [f.id, ...(E.con[f.id] || [])], lib = C.fichas.filter(x => !ya.includes(x.id)), par = (f.parecidas || []).map(i => por.get(i)).filter(x => x && lib.includes(x)), op = x => el("option", { value: x.id, text: rot(x) });
+    return ya.length < MAXCMP && el("label", { class: "ccon" }, ya.length > 1 ? "Y también con" : "Comparar con", el("select", { "data-f": "c-" + f.id, onchange: e => { const v = e.target.value; if (v) cambia(() => E.con[f.id] = [...(E.con[f.id] || []), v]); } }, el("option", { value: "", text: "elige otro…" }),
+      par.length > 0 && el("optgroup", { label: "Parecidos" }, par.map(op)), [...new Set(C.fichas.map(x => x.grupo))].map(g => [g, lib.filter(x => x.grupo === g && !par.includes(x))]).filter(x => x[1].length).map(([g, xs]) => el("optgroup", { label: g }, xs.map(op)))));
+  };
+  const fila = f => { const ab = E.abre.has(f.id), con = (E.con[f.id] || []).length > 0, n = idf(f);
+    return el("article", { class: "fi" + (ab ? " ab" : "") + (f.destacada ? " dest" : ""), id: n, style: "view-transition-name:" + n },
+      el("button", { type: "button", class: "fib", "data-f": "a-" + f.id, "aria-expanded": String(ab), "aria-controls": n + "-d", onclick: () => cambia(() => ab ? E.abre.delete(f.id) : E.abre.add(f.id)) }, el("b", { text: rot(f) }), el("span", { text: llana(f.que) }), f.comparar.coste ? el("small", { text: "coste " + llana(f.comparar.coste).split(/[,;]/)[0].replace(/^sin coste$/, "nulo") }) : el("small")),
+      ab && el("div", { class: "fid", id: n + "-d" }, con ? compara(f) : solo(f), el("p", { class: "ir" }, elige(f), !con && el("a", { class: "bot", href: `#/catalogo/${cid}/${f.id}`, text: "Configurar" }), !con && f.fondo && el("a", { class: "bot", href: `#/catalogo/${cid}/${f.id}/a-fondo`, text: "A fondo" })))); };
   function pinta() {
     const d = C.decisiones[E.dec], filtrando = !!d || Object.values(E.f).some(Boolean);
     const pasa = f => C.filtros.every(x => !E.f[x.k] || (f.filtros[x.k] || []).includes(E.f[x.k])) && (!d || d.fichas.includes(f.id));
-    const ve = (filtrando || E.todas ? C.fichas : dest).filter(pasa), grupos = d ? [["Para lo que has marcado", d.fichas.map(i => por.get(i)).filter(f => ve.includes(f))]] : [...new Set(C.fichas.map(f => f.grupo))].map(g => [g, ve.filter(f => f.grupo === g)]).filter(g => g[1].length);
+    const ve = (filtrando || !E.pocas ? C.fichas : dest).filter(pasa), grupos = d ? [["Para lo que has marcado", d.fichas.map(i => por.get(i)).filter(f => ve.includes(f))]] : [...new Set(C.fichas.map(f => f.grupo))].map(g => [g, ve.filter(f => f.grupo === g)]).filter(g => g[1].length);
     const decs = C.decisiones.map((x, i) => [x, i]).filter(([, i]) => E.masDec || i < 6 || i === E.dec);
     const izq = bloque("", "1", "Qué necesitas",
       C.filtros.map(x => el("div", { class: "fg" }, el("b", { text: x.titulo }), x.valores.map(v => el("button", { class: "chip", type: "button", "data-f": `f-${x.k}-${v}`, "aria-pressed": String(E.f[x.k] === v), text: v, onclick: () => cambia(() => E.f[x.k] = E.f[x.k] === v ? null : v) })))),
@@ -164,20 +189,13 @@ function catalogo(cid) {
       decs.map(([x, i]) => [el("button", { class: "dec", type: "button", "data-f": "d-" + i, "aria-pressed": String(i === E.dec), onclick: () => cambia(() => E.dec = E.dec === i ? -1 : i) }, enLinea(x.si)), i === E.dec && el("p", { class: "porque" }, enLinea(x.porque))]),
       C.decisiones.length > 6 && el("button", { class: "lim", type: "button", "data-f": "mas", text: E.masDec ? "Ver menos situaciones" : `Ver las ${C.decisiones.length} situaciones`, onclick: () => cambia(() => E.masDec = !E.masDec) }));
     const med = bloque("mods", "2", C.titulo,
-      el("p", { class: "cuenta", role: "status" }, el("span", { text: `${ve.length} de ${C.fichas.length}` + (!filtrando && !E.todas ? ", las más usadas" : "") }),
+      el("p", { class: "cuenta", role: "status" }, el("span", { text: `${ve.length} de ${C.fichas.length}` + (!filtrando && E.pocas ? ", las más usadas" : ". Pincha en uno para abrirlo") }),
         filtrando ? el("button", { class: "lim", type: "button", "data-f": "quita", text: "Quitar filtros", onclick: () => cambia(() => { E.f = {}; E.dec = -1; }) })
-          : dest.length < C.fichas.length && el("button", { class: "lim", type: "button", "data-f": "todas", text: E.todas ? "Ver las más usadas" : "Ver todas", onclick: () => cambia(() => E.todas = !E.todas) })),
+          : dest.length < C.fichas.length && el("button", { class: "lim", type: "button", "data-f": "todas", text: E.pocas ? "Ver todos" : "Ver solo los más usados", onclick: () => cambia(() => E.pocas = !E.pocas) })),
       !ve.length && el("p", { class: "vacio", text: "Nada cumple todo eso a la vez. Quita algún filtro." }),
-      grupos.map(([g, fs]) => [el("h3", { text: g }), fs.map(f => { const en = E.cmp.includes(f.id);
-        return el("div", { class: "mod" + (en ? " cmp" : "") + (f.destacada ? " dest" : ""), style: `view-transition-name:m-${cid}-${f.id.replace(/\W/g, "_")}` }, el("a", { href: `#/catalogo/${cid}/${f.id}` }, el("b", { text: rot(f) }), el("small", { text: llana(f.que) })),
-          el("button", { type: "button", "data-f": "m-" + f.id, "aria-pressed": String(en), "aria-label": (en ? "Quitar de la comparación: " : "Comparar: ") + rot(f), text: en ? "−" : "+", onclick: () => cambia(() => conmuta(f.id)) })); })]));
-    const sel = E.cmp.map(i => por.get(i)).filter(Boolean), fila = (t, g) => sel.some(f => { const v = g(f); return v && v.length; }) && el("tr", {}, el("th", { scope: "row", text: t }), sel.map(f => el("td", {}, g(f))));
-    const der = bloque("vista", "3", "Comparar", !sel.length ? el("p", { class: "vacio", text: "Pulsa + en dos o tres para verlos aquí, uno al lado del otro." }) :
-      el("div", { class: "tabla", tabindex: "0" }, el("table", { class: "t n" + sel.length }, el("thead", {}, el("tr", {}, el("td"), sel.map(f => el("th", { scope: "col" }, el("a", { href: `#/catalogo/${cid}/${f.id}`, text: rot(f) }), el("button", { type: "button", class: "equis", "aria-label": "Quitar " + rot(f), text: "×", onclick: () => cambia(() => conmuta(f.id)) }))))),
-        el("tbody", {}, fila("Qué es", f => enLinea(f.que)), fila("A favor", f => lista(f.ventajas || [], "pro")), fila("En contra", f => lista(f.inconvenientes || [], "con")),
-          C.comparar.map(c => fila(c.titulo, f => enLinea(f.comparar[c.k] || "")) || ""), fila("Úsalo", f => enLinea(f.usar)), fila("Evítalo", f => enLinea(f.evitar)),
-          el("tr", {}, el("td"), sel.map(f => el("td", {}, el("a", { class: "bot", href: `#/catalogo/${cid}/${f.id}`, text: "Configurar" }))))))));
-    caja.replaceChildren(izq, med, der);
+      grupos.map(([g, fs]) => [el("h3", { text: g }), fs.map(fila)]));
+    caja.replaceChildren(izq, med);
+    if (E.ir) { const n = E.ir; E.ir = null; setTimeout(() => { const x = document.getElementById(n); if (x) x.scrollIntoView({ block: "start" }); }, 80); }
   }
   pinta(); return caja;
 }
@@ -187,7 +205,7 @@ const LENG = f => /\.py$/.test(f) ? "python" : /(^|\/)All|\.sh$|^(orden|terminal
 function pestanas(xs, n, tit, elegida, alElegir) {         // ficheros a la izquierda, código a la derecha
   const der = el("div", { class: "codigo", role: "tabpanel" }), tabs = el("div", { class: "tabs", role: "tablist", "aria-label": tit }, el("h2", {}, n && el("i", { text: n }), tit));
   const pon = i => { [...tabs.querySelectorAll("button")].forEach((b, j) => { b.setAttribute("aria-selected", String(i === j)); b.tabIndex = i === j ? 0 : -1; }); const x = xs[i];
-    der.replaceChildren(el("pre", { class: "entra", tabindex: "0" }, el("code", {}, colorea(x.codigo.replace(/\n$/, ""), LENG(x.titulo)))), el("button", { class: "copia", type: "button", text: "Copiar", onclick: e => copiar(x.codigo, e.target) })); };
+    der.replaceChildren(el("pre", { class: "entra", tabindex: "0" }, el("code", {}, colorea(x.codigo.replace(/\n$/, ""), LENG(x.titulo)))), el("button", { class: "copia", type: "button", text: "Copiar", onclick: e => copiar(x.codigo.replace(/\n*$/, "\n"), e.target) }), sello(x.codigo, LENG(x.titulo)) || ""); };
   xs.forEach((x, i) => tabs.append(el("button", { type: "button", role: "tab", text: x.titulo, onclick: () => { pon(i); if (alElegir) alElegir(x); },
     onkeydown: e => { const k = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!k) return; e.preventDefault(); const b = tabs.querySelectorAll("button")[(i + k + xs.length) % xs.length]; b.click(); b.focus(); } })));
   if (xs.length) pon(Math.max(0, elegida || 0));
@@ -212,7 +230,7 @@ function ficha(cid, id, ver) {
       bloque("c6", N(), "Cuándo sí", el("p", {}, enLinea(f.usar))), bloque("c6", N(), "Cuándo no", el("p", {}, enLinea(f.evitar))),
       (f.configurar || []).length > 0 && pestanas(f.configurar, N(), "Configurar"),
       abajo.map(([tit, ...h], i) => bloque(abajo.length === 1 ? "c12" : abajo.length === 2 ? "c6" : ["c5", "c4", "c3"][i], N(), tit, ...h))),
-    el("p", { class: "ir" }, el("button", { type: "button", text: "Comparar con otras", onclick: () => { const e = ESTADO[cid] ||= { f: {}, dec: -1, todas: false, masDec: false, cmp: [] }; if (!e.cmp.includes(f.id)) e.cmp = [f.id, ...e.cmp].slice(0, 2); location.hash = "#/tema/" + t.id; } }), ps.map(p => el("a", { class: "bot", href: "#/" + p.ruta, text: p.titulo }))));
+    el("p", { class: "ir" }, el("button", { type: "button", text: "Comparar con otras", onclick: () => { const e = ESTADO[cid] ||= { f: {}, dec: -1, pocas: false, masDec: false, abre: new Set(), con: {} }; Object.assign(e, { f: {}, dec: -1, pocas: false, ir: `m-${cid}-${f.id.replace(/\W/g, "_")}` }); e.abre.add(f.id); if (!(e.con[f.id] || []).length && pars[0]) e.con[f.id] = [pars[0].id]; location.hash = "#/tema/" + t.id; } }), ps.map(p => el("a", { class: "bot", href: "#/" + p.ruta, text: p.titulo }))));
 }
 
 /* ---- «A fondo»: el texto largo de una ficha (afondo/CATALOGO/ID.md), con su índice al lado */
@@ -327,6 +345,52 @@ function fallos(id) {
   pinta();
   return el("div", { class: "pag" }, cabecera("Algo ha fallado", "Pega el log y te dice qué ha pasado, dónde y cómo se arregla. O descríbelo con un par de palabras."), el("div", { class: "dos" }, el("section", { class: "bq fijo" }, el("h2", {}, el("label", { for: "error", text: "Pega aquí tu error" })), caja, el("p", { class: "ir" }, abre, el("label", { class: "bot", for: "logfich", tabindex: "0", onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abre.click(); } }, text: "Abrir un log" }), el("button", { type: "button", text: "Vaciar", onclick: () => { caja.value = ""; pinta(); caja.focus(); } })), el("p", { class: "n", text: "Se lee en tu navegador: no se envía a ningún sitio." }), el("p", { class: "fg" }, el("b", { text: "En qué fase" })), fil, el("p", { class: "fg" }, el("b", { text: "De qué tema" })), filT, cuenta), sal));
 }
+/* Revisar un caso antes de lanzarlo: aquí se lee la carpeta y se enseña; las comprobaciones están en caso.js */
+const CASO = { r: null, nombre: "", dir: null, varios: [] };
+const QUIERO = r => /^(\d[\w.]*|constant|system|0\.orig)\//.test(r) && !/\/(geometry|triSurface|lagrangian|uniform|sets|extendedFeatureEdgeMesh)\//.test(r) && (!/\/polyMesh\//.test(r) || /\/polyMesh\/boundary(\.gz)?$/.test(r)) && !/\.(stl|obj|eMesh|vtk|png|jpg|pdf|foam)(\.gz)?$/i.test(r) || /^All\w+$/.test(r);
+const SALTA = /^(processors?\d*|postProcessing|dynamicCode|VTK|triSurface|geometry|lagrangian|sets|\.git|node_modules)$/;
+async function* deCarpeta(d, r, n) { for await (const [q, h] of d.entries()) { if (h.kind === "directory") { if (/^processor0$/.test(q) || !SALTA.test(q) && n < 6) { if (/^processor/.test(q)) yield [r + q + "/x", null]; else yield* deCarpeta(h, r + q + "/", n + 1); } else if (/^processor\d+$/.test(q)) yield [r + q + "/x", null]; } else yield [r + q, h]; } }
+async function leeCaso(pares, nombre) {                    // pares: [ruta, File o asa]; puede venir la carpeta del caso o una que tenga varios dentro
+  const raices = pares.map(p => p[0]).filter(r => /(^|\/)system\/controlDict$/.test(r)).map(r => r.slice(0, -"system/controlDict".length)).sort((a, b) => a.split("/").length - b.split("/").length || a.localeCompare(b));
+  if (!raices.includes("") && raices.length > 1) { CASO.varios = raices.map(r => [r, pares.filter(p => p[0].startsWith(r)).map(p => [p[0].slice(r.length), p[1]])]); CASO.r = null; CASO.nombre = nombre; return; }
+  const raiz = raices[0] || "", F = {}, grandes = []; CASO.varios = [];
+  const ts = [...new Set(pares.map(p => p[0].slice(raiz.length).split("/")[0]).filter(x => /^\d+(\.\d+)?$/.test(x)))].sort((a, b) => a - b), primero = ts.includes("0") ? "0" : ts[0];
+  for (const [q, h] of pares) {
+    if (!q.startsWith(raiz)) continue; let r = q.slice(raiz.length); const t = r.split("/")[0]; if (h === null) { grandes.push(r); continue; } if (!QUIERO(r)) continue;
+    if (/^\d/.test(t) && t !== primero) { if (ts.includes(t)) grandes.push(r); continue; }
+    const f = h.getFile ? await h.getFile() : h, gz = /\.gz$/.test(r); if (gz) r = r.slice(0, -3); if (r in F) continue;
+    if (f.size > (gz ? 6e5 : 3e6) || gz && !window.DecompressionStream) { grandes.push(r); continue; }
+    F[r] = gz ? await new Response(f.stream().pipeThrough(new DecompressionStream("gzip"))).text() : await f.text();
+  }
+  for (const t of ts) if (t !== primero && !grandes.some(g => g.startsWith(t + "/"))) grandes.push(t + "/x");
+  CASO.nombre = raiz ? raiz.replace(/\/$/, "").split("/").pop() : nombre; CASO.r = revisaCaso(F, M, grandes); CASO.n = Object.keys(F).length;
+}
+function caso() {
+  document.title = "Revisar mi caso · Manual de OpenFOAM";
+  const sal = el("div", { class: "pila" }), est = el("p", { class: "n", role: "status" }), otra = el("button", { type: "button", text: "Volver a revisarla", hidden: !CASO.dir, onclick: () => abre(CASO.dir) });
+  let ocupado = false; const trabaja = async f => { if (ocupado) return; ocupado = true; est.textContent = "Leyendo…"; try { await f(); est.textContent = ""; } catch (e) { est.textContent = e && e.name === "AbortError" ? "" : "No se ha podido leer la carpeta: " + (e && e.message || e); } ocupado = false; otra.hidden = !CASO.dir; pinta(); };
+  const abre = d => trabaja(async () => { const ps = []; for await (const p of deCarpeta(d, "", 0)) { ps.push(p); if (ps.length > 60000) throw new Error("tiene demasiados ficheros. Elige la carpeta de un solo caso."); } CASO.dir = d; await leeCaso(ps, d.name); });
+  const entra = el("input", { type: "file", id: "carpeta", class: "oculto", tabindex: "-1", webkitdirectory: true, onchange: e => { const fs = [...e.target.files]; if (!fs.length) return; CASO.dir = null; trabaja(async () => { const vistos = new Set(); await leeCaso(fs.map(f => { const r = f.webkitRelativePath.split("/").slice(1).join("/"), m = /^((?:.*\/)?processor\d+)\//.exec(r); if (m) { if (vistos.has(m[1])) return null; vistos.add(m[1]); return [m[1] + "/x", null]; } return [r, f]; }).filter(Boolean), fs[0].webkitRelativePath.split("/")[0]); e.target.value = ""; }); } });
+  const pide = async () => { if (!window.showDirectoryPicker) return entra.click(); let d; try { d = await showDirectoryPicker({ id: "caso" }); } catch (e) { if (e.name !== "AbortError") entra.click(); return; } abre(d); };
+  const zona = el("section", { class: "bq fijo suelta", ondragover: e => { e.preventDefault(); zona.classList.add("encima"); }, ondragleave: () => zona.classList.remove("encima"), ondrop: async e => { e.preventDefault(); zona.classList.remove("encima"); const i = e.dataTransfer.items[0]; if (i && i.getAsFileSystemHandle) { const h = await i.getAsFileSystemHandle(); if (h && h.kind === "directory") return abre(h); } est.textContent = "Suelta la carpeta del caso, no un fichero. Si no funciona, usa el botón."; } },
+    el("h2", { text: "Elige la carpeta" }), el("p", {}, "La que tiene dentro ", el("code", { text: "0" }), ", ", el("code", { text: "constant" }), " y ", el("code", { text: "system" }), ". También puedes arrastrarla aquí."), entra, el("p", { class: "ir" }, el("button", { type: "button", class: "fuerte", text: "Elegir carpeta", onclick: pide }), otra), el("p", { class: "n", text: "Se lee en tu navegador: no se envía a ningún sitio ni se cambia nada." }), est);
+  function pinta() {
+    const r = CASO.r; if (CASO.varios.length) return sal.replaceChildren(el("section", { class: "bq" }, el("h2", { text: "Hay varios casos dentro" }), el("p", { class: "ir" }, CASO.varios.slice(0, 60).map(([q, ps]) => el("button", { type: "button", text: q.replace(/\/$/, ""), onclick: () => { CASO.dir = null; trabaja(() => leeCaso(ps, q.replace(/\/$/, "").split("/").pop())); } })))));
+    if (!r) return sal.replaceChildren(el("section", { class: "bq" }, el("h2", { text: "Qué mira" }), el("ul", {}, ["Que cada contorno de la malla esté en todos los campos, y con un tipo que encaje.", "Que estén los ficheros, esquemas y solvers que piden tu módulo y tu modelo de turbulencia.", "Llaves, puntos y coma, cabeceras y nombres mal escritos.", "Unidades: presión en Pa donde no toca, grados Celsius, milímetros.", "Descuidos que no dan error, como un cálculo que no va a guardar nada."].map(x => el("li", { text: x }))), el("p", { class: "n", text: "Es para OpenFOAM 11. No dice si la malla es buena ni si el resultado será correcto." })));
+    const E = r.avisos.filter(a => a.nivel === "error"), A = r.avisos.filter(a => a.nivel !== "error"), malas = new Map();
+    for (const a of r.avisos) if (a.fich) malas.set(a.fich + ":" + (a.linea || 0), a.nivel);
+    const uno = a => { const f = M.fallos.find(x => x.id === a.fallo), b = M.arbol.find(x => x.ruta === a.fich.replace(/^(constant|system|0)\/\w+\/(?=\w+$)/, "$1/") || x.ruta === a.fich); return el("li", { class: a.nivel }, el("b", {}, enLinea(a.que)), el("span", {}, enLinea(a.arreglo || "")), el("small", {}, b ? el("a", { href: "#/arbol/" + b.ruta, text: a.fich }) : el("code", { text: a.fich }), a.linea ? `, línea ${a.linea}` : "", f && [" · ", el("a", { href: "#/fallos/" + f.id, text: "Más sobre este fallo" })])); };
+    const tabla = z => z.contornos.length > 0 && z.campos.length > 0 && el("section", { class: "bq" }, el("h2", { text: z.nombre ? `Contornos de ${z.nombre}` : "Tus contornos" }), el("div", { class: "tabla", tabindex: "0" }, el("table", { class: "contornos" }, el("thead", {}, el("tr", {}, el("th", { text: "Contorno" }), el("th", { text: "En la malla" }), z.campos.map(c => el("th", {}, el("code", { text: c }))))), el("tbody", {}, z.contornos.slice(0, 80).map(p => el("tr", {}, el("th", { scope: "row", text: p.n }), el("td", { text: p.tipo }), z.campos.map(c => { const t = z.tabla[c][p.n]; return el("td", { class: t ? "" : "falta", text: t || "falta" }); })))))), z.sinMallar && el("p", { class: "n", text: "El caso está sin mallar: los contornos salen de blockMeshDict. Vuelve a revisarlo cuando tengas la malla." }));
+    const z0 = r.zonas[0], nE = E.length, nA = A.length;
+    sal.replaceChildren(...[el("section", { class: "bq lectura", role: "status" }, el("h2", { text: nE ? (nE === 1 ? "Hay una cosa que lo va a parar" : `Hay ${nE} cosas que lo van a parar`) : nA ? "Arranca, pero mira esto" : "No se ve nada mal" }),
+        el("dl", { class: "claves" }, [["Caso", CASO.nombre], ...r.zonas.map(z => [z.nombre || "Cálculo", [z.modulo || "sin módulo", z.regimen, z.modelo && (z.modelo === "laminar" ? "laminar" : "turbulencia " + z.modelo)].filter(Boolean).join(", ")])].filter(x => x[1]).flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })])),
+        !nE && el("p", { class: "n", text: nA ? "No hay ningún error de los que paran OpenFOAM entre los que se saben comprobar." : "Ha pasado todas las comprobaciones. Eso no quiere decir que converja ni que el resultado valga." })),
+      nE > 0 && el("section", { class: "bq" }, el("h2", { text: "Lo que lo para" }), el("ul", { class: "avs" }, E.map(uno))), nA > 0 && el("section", { class: "bq" }, el("h2", { text: "Mira también" }), el("ul", { class: "avs" }, A.map(uno))),
+      ...r.zonas.map(tabla).filter(Boolean), r.hecho.length > 0 ? el("section", { class: "bq" }, el("h2", { text: "Qué se ha comprobado" }), el("ul", { class: "hecho" }, r.hecho.map(x => el("li", {}, enLinea(x)))), r.saltados.length > 0 && el("p", { class: "n", text: "Sin mirar, por ser muy grandes o binarios: " + r.saltados.slice(0, 12).join(", ") + "." })) : ""].filter(Boolean));
+  }
+  pinta();
+  return el("div", { class: "pag" }, cabecera("Revisar mi caso", "Antes de lanzarlo: qué lo va a parar y qué merece otra mirada."), el("div", { class: "dos" }, zona, sal));
+}
 function plantillas(resto) {
   const p = M.plantillas.find(x => resto === x.nombre || resto.startsWith(x.nombre + "/"));
   document.title = "Plantillas · Manual de OpenFOAM";
@@ -432,7 +496,7 @@ function ir() {
     const otra = antes === null || antes.split("/").slice(0, a === "plantillas" ? 2 : 1).join() !== base.split("/").slice(0, a === "plantillas" ? 2 : 1).join() || p || a === "catalogo" || a === "tema";
     const cambia = () => {
       const rama = document.querySelector(".rama"), alt = rama && rama.scrollTop;
-      pr.replaceChildren(p ? pagina(p) : !r ? portada() : a === "tema" ? tema(b) : a === "catalogo" ? ficha(b, c[0], c[1]) : a === "arbol" ? arbol(resto) : a === "fallos" ? fallos(b) : a === "plantillas" ? plantillas(resto) : a === "glosario" ? glosario() : a === "buscar" ? buscar(resto) : nada());
+      pr.replaceChildren(p ? pagina(p) : !r ? portada() : a === "tema" ? tema(b) : a === "catalogo" ? ficha(b, c[0], c[1]) : a === "arbol" ? arbol(resto) : a === "fallos" ? fallos(b) : a === "caso" ? caso() : a === "plantillas" ? plantillas(resto) : a === "glosario" ? glosario() : a === "buscar" ? buscar(resto) : nada());
       if (!otra && a === "arbol") { const x = document.querySelector(".rama"); if (x) x.scrollTop = alt; }
     };
     cambia(); antes = base;
