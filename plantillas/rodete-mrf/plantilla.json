@@ -1,37 +1,46 @@
 {
-  "titulo": "Un rodete: congelado y girando",
-  "que": "Agitador de cuatro aspas a 300 rpm en un depósito de agua con cuatro deflectores, 2D (12 288 celdas, solo blockMesh): incompressibleFluid y kOmegaSST. Primero congelado (MRF, estacionario) y después con la malla girando de verdad.",
-  "cuando": "Para cualquier cosa que gire dentro de algo fijo: agitadores, ventiladores, bombas. ./Allrun calcula el congelado y ./Allrun.gira sigue desde ahí con la malla que gira. Se cambian las rpm en constant/MRFProperties y en gira/constant/dynamicMeshDict, y con ellas deltaT, endTime y writeInterval en gira/system/controlDict.",
-  "tiempo": "50 segundos el congelado y menos de 4 minutos las 10 vueltas girando, en 1 núcleo.",
-  "comprobada": "Calculada entera el 31/12/2026. Par del rodete: 0,00457 N·m congelado y 0,00437 girando, un 4 % menos. En los dos casos se compensa con el par de las paredes fijas (diferencias del 3 y del 2 %), y girando no cambia de la vuelta 6 a la 10. No se ha comparado con ningún ensayo ni con una malla más fina.",
-  "portada": "rodete-mrf-u",
-  "figuras": [
-    {
-      "id": "rodete-mrf-malla",
-      "pie": "La malla. En amarillo, la zona que gira; las líneas gruesas son las aspas y los deflectores, chapas sin espesor."
-    },
-    {
-      "id": "rodete-mrf-u",
-      "pie": "Congelado: velocidad y líneas de corriente.",
-      "escala": [
-        "vel",
-        "0",
-        "1,6 m/s"
-      ]
-    },
-    {
-      "id": "rodete-mrf-gira",
-      "pie": "Girando, al acabar la vuelta 10, con el rodete en el mismo ángulo.",
-      "escala": [
-        "vel",
-        "0",
-        "1,6 m/s"
-      ]
-    },
-    {
-      "id": "rodete-par",
-      "pie": "Los dos pares en las tres últimas vueltas. Suben y bajan cada vez que un aspa pasa por delante de un deflector: por eso se da la media por vuelta entera."
-    }
-  ],
-  "orden": 6
+ "titulo": "Un rodete: congelado y girando",
+ "que": "Agitador de cuatro aspas a 300 rpm en un depósito de agua con cuatro deflectores, 2D (12 288 celdas, solo blockMesh): incompressibleFluid y kOmegaSST. Primero congelado (MRF, estacionario) y después con la malla girando de verdad.",
+ "cuando": "Para cualquier cosa que gire dentro de algo fijo: agitadores, ventiladores, bombas. ./Allrun calcula el congelado y ./Allrun.gira sigue desde ahí con la malla que gira. Se cambian las rpm en constant/MRFProperties y en gira/constant/dynamicMeshDict, y con ellas deltaT, endTime y writeInterval en gira/system/controlDict.",
+ "tiempo": "50 segundos el congelado y menos de 4 minutos las 10 vueltas girando, en 1 núcleo.",
+ "comprobada": "Calculada entera el 31/12/2026. Par del rodete: 0,00457 N·m congelado y 0,00437 girando, un 4 % menos. En los dos casos se compensa con el par de las paredes fijas (diferencias del 3 y del 2 %), y girando no cambia de la vuelta 6 a la 10. No se ha comparado con ningún ensayo ni con una malla más fina.",
+ "portada": "rodete-mrf-u",
+ "figuras": [
+  {
+   "id": "rodete-mrf-malla",
+   "pie": "La malla. En amarillo, la zona que gira; las líneas gruesas son las aspas y los deflectores, chapas sin espesor."
+  },
+  {
+   "id": "rodete-mrf-u",
+   "pie": "Congelado: velocidad y líneas de corriente.",
+   "escala": [
+    "vel",
+    "0",
+    "1,6 m/s"
+   ]
+  },
+  {
+   "id": "rodete-mrf-gira",
+   "pie": "Girando, al acabar la vuelta 10, con el rodete en el mismo ángulo.",
+   "escala": [
+    "vel",
+    "0",
+    "1,6 m/s"
+   ]
+  },
+  {
+   "id": "rodete-par",
+   "pie": "Los dos pares en las tres últimas vueltas. Suben y bajan cada vez que un aspa pasa por delante de un deflector: por eso se da la media por vuelta entera."
+  }
+ ],
+ "orden": 6,
+ "receta": [
+  "algo-que-gira"
+ ],
+ "variantes": [
+  [
+   "Girando de verdad: ./Allrun.gira",
+   "plantillas/rodete-mrf/Allrun.gira"
+  ]
+ ]
 }

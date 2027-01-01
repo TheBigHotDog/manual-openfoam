@@ -1,28 +1,33 @@
 {
-  "titulo": "Un cuerpo desde un STL: coche simplificado",
-  "que": "Aire a 40 m/s alrededor de medio coche de Ahmed (la luneta a 35°), mallado desde un STL con snappyHexMesh y tres capas junto a la pared: incompressibleFluid, kOmegaSST, estacionario (116 000 celdas).",
-  "cuando": "Para cualquier cuerpo en una corriente de aire con la geometría en STL. Se cambian el STL de constant/geometry, los niveles de system/snappyHexMeshDict y, en system/controlDict, magUInf y Aref.",
-  "tiempo": "Unos 4 minutos en 1 núcleo, de los que 15 segundos son la malla.",
-  "comprobada": "Calculada entera el 31/12/2026: Cd = 0,325, que en las últimas 200 iteraciones se mueve entre 0,314 y 0,337. En estudios publicados con RANS y esta misma luneta sale entre 0,24 y 0,34; con LES, 0,28. La malla es gruesa a propósito (y+ medio entre 45 y 145 en el coche) y no se ha probado con una más fina: sirve para aprender y comparar variantes, no para dar un Cd.",
-  "portada": "cuerpo-stl-malla",
-  "figuras": [
-    {
-      "id": "cuerpo-stl-malla",
-      "pie": "La malla sobre medio coche, el suelo y el plano de simetría. Las celdas son más pequeñas cerca del cuerpo y en la estela."
-    },
-    {
-      "id": "cuerpo-stl-u",
-      "pie": "Velocidad y líneas de corriente en el plano de simetría. El aire se despega en la luneta y deja detrás dos torbellinos: de ahí y de la cara trasera salen siete de cada diez partes de la resistencia.",
-      "escala": [
-        "vel",
-        "0",
-        "52 m/s"
-      ]
-    },
-    {
-      "id": "coche-cd",
-      "pie": "El Cd en cada iteración. Se queda oscilando un poco: se da la media, no el último valor."
-    }
-  ],
-  "orden": 2
+ "titulo": "Un cuerpo desde un STL: coche simplificado",
+ "que": "Aire a 40 m/s alrededor de medio coche de Ahmed (la luneta a 35°), mallado desde un STL con snappyHexMesh y tres capas junto a la pared: incompressibleFluid, kOmegaSST, estacionario (116 000 celdas).",
+ "cuando": "Para cualquier cuerpo en una corriente de aire con la geometría en STL. Se cambian el STL de constant/geometry, los niveles de system/snappyHexMeshDict y, en system/controlDict, magUInf y Aref.",
+ "tiempo": "Unos 4 minutos en 1 núcleo, de los que 15 segundos son la malla.",
+ "comprobada": "Calculada entera el 31/12/2026: Cd = 0,325, que en las últimas 200 iteraciones se mueve entre 0,314 y 0,337. En estudios publicados con RANS y esta misma luneta sale entre 0,24 y 0,34; con LES, 0,28. La malla es gruesa a propósito (y+ medio entre 45 y 145 en el coche) y no se ha probado con una más fina: sirve para aprender y comparar variantes, no para dar un Cd.",
+ "portada": "cuerpo-stl-malla",
+ "figuras": [
+  {
+   "id": "cuerpo-stl-malla",
+   "pie": "La malla sobre medio coche, el suelo y el plano de simetría. Las celdas son más pequeñas cerca del cuerpo y en la estela."
+  },
+  {
+   "id": "cuerpo-stl-u",
+   "pie": "Velocidad y líneas de corriente en el plano de simetría. El aire se despega en la luneta y deja detrás dos torbellinos: de ahí y de la cara trasera salen siete de cada diez partes de la resistencia.",
+   "escala": [
+    "vel",
+    "0",
+    "52 m/s"
+   ]
+  },
+  {
+   "id": "coche-cd",
+   "pie": "El Cd en cada iteración. Se queda oscilando un poco: se da la media, no el último valor."
+  }
+ ],
+ "orden": 2,
+ "receta": [
+  "flujo-alrededor-de-un-cuerpo",
+  "malla-desde-un-stl"
+ ],
+ "variantes": []
 }
