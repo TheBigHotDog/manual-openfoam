@@ -1,0 +1,37 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      physicalProperties;
+}
+
+// Aire como gas perfecto, con cp y viscosidad constantes
+thermoType
+{
+    type            heRhoThermo;        // termofísica basada en la densidad
+    mixture         pureMixture;        // un solo gas, sin especies
+    transport       const;              // mu y Pr constantes
+    thermo          eConst;             // cv constante
+    equationOfState perfectGas;         // rho = p/(R T)
+    specie          specie;
+    energy          sensibleInternalEnergy;   // se resuelve en e: va mejor en un recinto cerrado que cambia de volumen
+}
+
+mixture
+{
+    specie
+    {
+        molWeight       28.96;          // [kg/kmol]
+    }
+    thermodynamics
+    {
+        Cv              717.3;          // [J/(kg K)]; gamma = (Cv + R)/Cv = 1,400
+        Hf              0;
+    }
+    transport
+    {
+        mu              1.831e-05;      // [Pa s]
+        Pr              0.705;
+    }
+}

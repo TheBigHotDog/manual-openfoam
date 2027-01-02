@@ -1,0 +1,26 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      setFieldsDict;
+}
+
+defaultFieldValues
+(
+    volScalarFieldValue alpha.water 0   // aire en todo el depósito
+);
+
+regions                                 // agua en las celdas con el centro en estas cajas
+(
+    boxToCell
+    {
+        box     (-1 0 -1) (4 0.5 1);            // 50 cm en todo el depósito
+        fieldValues ( volScalarFieldValue alpha.water 1 );
+    }
+    boxToCell
+    {
+        box     (-1 0 -1) (0.5 0.7 1);          // y 20 cm más a la izquierda: al caer, hace la ola
+        fieldValues ( volScalarFieldValue alpha.water 1 );
+    }
+);

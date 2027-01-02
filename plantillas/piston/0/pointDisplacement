@@ -1,0 +1,40 @@
+FoamFile
+{
+    format      ascii;
+    class       pointVectorField;
+    object      pointDisplacement;
+}
+
+// Cuánto se aparta cada PUNTO de la malla de su sitio inicial, en metros. Se dicta en los bordes y dentro lo reparte el mover.
+dimensions      [0 1 0 0 0 0 0];
+
+internalField   uniform (0 0 0);
+
+boundaryField
+{
+    piston
+    {
+        type            uniformFixedValue;
+        uniformValue    sine;                   // y = 25 mm x (1 - cos(2 pi f t)): sube 50 mm y vuelve
+        uniformValueCoeffs
+        {
+            amplitude   (0 0.025 0);            // la mitad de la carrera [m]
+            frequency   25;                     // vueltas por segundo: 1500 rpm
+            start       0.01;                   // un cuarto de vuelta, para que arranque abajo y parado
+            level       (0 0.025 0);            // el punto medio
+        }
+    }
+    lados
+    {
+        type            slip;                   // los puntos resbalan por la pared: así no se aplastan junto al pistón
+    }
+    culata
+    {
+        type            fixedValue;
+        value           uniform (0 0 0);
+    }
+    frenteFondo
+    {
+        type            empty;
+    }
+}

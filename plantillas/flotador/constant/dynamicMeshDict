@@ -1,0 +1,47 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      dynamicMeshDict;
+}
+
+// El cuerpo se mueve solo: en cada paso se suman las fuerzas del agua y su peso, y la malla de alrededor lo sigue.
+mover
+{
+    type            motionSolver;
+    libs            ("libfvMeshMovers.so" "librigidBodyMeshMotion.so");
+    motionSolver    rigidBodyMotion;
+
+    report          on;                         // escribe en el log dónde está el cuerpo
+    solver          { type Newmark; }           // cómo avanza el cuerpo en el tiempo
+    accelerationRelaxation 0.7;                 // frena la aceleración: el agua y la caja pesan parecido. Si oscila, baja a 0.5
+
+    bodies
+    {
+        caja
+        {
+            type            cuboid;
+            parent          root;
+
+            L               (0.4 0.2 0.02);     // tamaño: el 3D real es una rebanada de 2 cm, lo que mide la malla en z
+            rho             500;                // la mitad que el agua: flota hundida hasta la mitad
+            mass            0.8;                // kg: rho x volumen de L. Se cambia a mano si tocas lo de arriba
+            centreOfMass    (0 0 0);
+            transform       (1 0 0 0 1 0 0 0 1) (1.5 0.5 0.01);     // sin girar, y dónde está su centro
+
+            joint                               // qué movimientos se le dejan
+            {
+                type            composite;
+                joints
+                (
+                    { type Py; }                // subir y bajar
+                    { type Rz; }                // cabecear
+                );                              // avanzar en x, no: se iría hacia la pared
+            }
+
+            patches         (caja);
+            innerDistance   0.05;               // hasta aquí, la malla se mueve pegada a la caja
+            outerDistance   0.35;               // desde aquí, no se mueve. En medio se deforma
+        }
+    }
+}

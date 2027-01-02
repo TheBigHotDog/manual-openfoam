@@ -1,0 +1,38 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+
+// Depósito cerrado de 1 x 0,6 m, 2D (una celda en z). La vertical es y.
+L       1;              // ancho [m]
+H       0.6;            // alto [m]
+e       0.01;           // espesor de la única celda en z [m]
+
+convertToMeters 1;
+
+vertices
+(
+    (0  0  0)   ($L 0  0)   ($L $H 0)   (0  $H 0)
+    (0  0  $e)  ($L 0  $e)  ($L $H $e)  (0  $H $e)
+);
+
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) (100 60 1) simpleGrading (1 1 1)      // celdas iguales de 1 cm
+);
+
+boundary
+(
+    paredes
+    {
+        type    wall;
+        faces   ((0 4 7 3) (1 2 6 5) (0 1 5 4) (3 7 6 2));
+    }
+    frenteFondo                         // las dos caras z: "empty" = caso 2D
+    {
+        type    empty;
+        faces   ((0 3 2 1) (4 5 6 7));
+    }
+);

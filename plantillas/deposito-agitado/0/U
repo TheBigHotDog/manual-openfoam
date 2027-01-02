@@ -1,0 +1,23 @@
+FoamFile
+{
+    format      ascii;
+    class       volVectorField;
+    object      U;
+}
+
+dimensions      [0 1 -1 0 0 0 0];       // m/s
+
+internalField   uniform (0 0 0);        // todo arranca parado
+
+boundaryField
+{
+    paredes
+    {
+        type            movingWallVelocity;     // lleva la velocidad de la pared. Con noSlip, el suelo y el techo no arrastrarían el agua
+        value           uniform (0 0 0);
+    }
+    frenteFondo
+    {
+        type            empty;
+    }
+}

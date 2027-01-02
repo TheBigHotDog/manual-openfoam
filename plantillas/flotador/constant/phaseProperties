@@ -1,0 +1,11 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      phaseProperties;
+}
+
+phases          (water air);            // la primera es la que se sigue: alpha.water
+
+sigma           0.07;                   // tensión superficial [N/m]

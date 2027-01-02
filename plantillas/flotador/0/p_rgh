@@ -1,0 +1,31 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      p_rgh;
+}
+
+// Presión sin la columna de agua o de aire. 0/p no hace falta: la escribe el módulo.
+dimensions      [1 -1 -2 0 0 0 0];      // Pa
+
+internalField   uniform 0;
+
+boundaryField
+{
+    "(paredes|caja)"
+    {
+        type            fixedFluxPressure;
+        value           uniform 0;
+    }
+    atmosfera
+    {
+        type            prghTotalPressure;
+        p0              uniform 0;
+        value           uniform 0;
+    }
+    frenteFondo
+    {
+        type            empty;
+    }
+}

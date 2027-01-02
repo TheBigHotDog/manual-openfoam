@@ -1,0 +1,20 @@
+{
+  "titulo": "Un pistón que comprime aire",
+  "que": "Cilindro con una cámara en la culata y un pistón a 1500 rpm que reduce el volumen a la tercera parte, 2D (4400 celdas, solo blockMesh): módulo fluid, laminar, con la malla aplastándose por capas.",
+  "cuando": "Para una pared con recorrido conocido: pistones, membranas, compuertas. Se cambian la carrera y la frecuencia en 0/pointDisplacement, y las medidas en system/blockMeshDict y system/topoSetDict.",
+  "tiempo": "Menos de 1 minuto en 1 núcleo.",
+  "comprobada": "Calculada entera el 2/1/2027: llega a 4,664 bar y 466,4 K; la compresión ideal da 4,656 y 465,6. La masa no cambia. Paredes aisladas y sin modelo de turbulencia: no sirve para estimar el calor que se pierde.",
+  "portada": "piston",
+  "figuras": [
+    {
+      "id": "piston",
+      "pie": "La malla y la temperatura abajo del todo, a los 14 ms y arriba del todo.",
+      "escala": [
+        "tem",
+        "300",
+        "500 K"
+      ]
+    }
+  ],
+  "orden": 8
+}

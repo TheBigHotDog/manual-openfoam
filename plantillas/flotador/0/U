@@ -1,0 +1,32 @@
+FoamFile
+{
+    format      ascii;
+    class       volVectorField;
+    object      U;
+}
+
+dimensions      [0 1 -1 0 0 0 0];       // m/s
+
+internalField   uniform (0 0 0);        // todo arranca parado
+
+boundaryField
+{
+    paredes
+    {
+        type            noSlip;
+    }
+    caja
+    {
+        type            movingWallVelocity;     // lleva la velocidad de la caja
+        value           uniform (0 0 0);
+    }
+    atmosfera                           // el aire entra y sale según la presión
+    {
+        type            pressureInletOutletVelocity;
+        value           uniform (0 0 0);
+    }
+    frenteFondo
+    {
+        type            empty;
+    }
+}

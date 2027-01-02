@@ -1,0 +1,50 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      dynamicMeshDict;
+}
+
+// Toda la malla se mueve como un bloque: las celdas no cambian de forma.
+mover
+{
+    type            motionSolver;
+    libs            ("libfvMeshMovers.so" "libfvMotionSolvers.so");
+    motionSolver    solidBody;
+    select          all;                        // toda la malla; o "cellZone", y su nombre, para mover solo una parte
+
+    solidBodyMotionFunction sixDoFMotion;       // el movimiento se da en una tabla
+    CofG            (0 0 0);                    // centro de los giros
+
+    // (tiempo ((avance en x y z, en metros) (giro en x y z, en grados)))
+    // Aquí: un tirón de 4 cm a la derecha en 0.5 s, con arranque y parada suaves. Después, quieto.
+    translationRotation table
+    (
+        (0      ((0         0 0) (0 0 0)))
+        (0.025  ((0.000246233 0 0) (0 0 0)))
+        (0.05   ((0.00097887 0 0) (0 0 0)))
+        (0.075  ((0.00217987 0 0) (0 0 0)))
+        (0.1    ((0.00381966 0 0) (0 0 0)))
+        (0.125  ((0.00585786 0 0) (0 0 0)))
+        (0.15   ((0.00824429 0 0) (0 0 0)))
+        (0.175  ((0.0109202 0 0) (0 0 0)))
+        (0.2    ((0.0138197 0 0) (0 0 0)))
+        (0.225  ((0.0168713 0 0) (0 0 0)))
+        (0.25   ((0.02      0 0) (0 0 0)))
+        (0.275  ((0.0231287 0 0) (0 0 0)))
+        (0.3    ((0.0261803 0 0) (0 0 0)))
+        (0.325  ((0.0290798 0 0) (0 0 0)))
+        (0.35   ((0.0317557 0 0) (0 0 0)))
+        (0.375  ((0.0341421 0 0) (0 0 0)))
+        (0.4    ((0.0361803 0 0) (0 0 0)))
+        (0.425  ((0.0378201 0 0) (0 0 0)))
+        (0.45   ((0.0390211 0 0) (0 0 0)))
+        (0.475  ((0.0397538 0 0) (0 0 0)))
+        (0.5    ((0.04      0 0) (0 0 0)))
+        (1000   ((0.04      0 0) (0 0 0)))
+    );
+}
+
+// Para agitarlo sin parar, cambia las tres últimas entradas por estas dos:
+//     solidBodyMotionFunction oscillatingLinearMotion;
+//     amplitude (0.01 0 0);  omega 4.76;       // avance = amplitude x sen(omega t); 4,76 rad/s es la del chapoteo: la ola crece

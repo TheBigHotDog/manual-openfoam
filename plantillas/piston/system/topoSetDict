@@ -1,0 +1,17 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      topoSetDict;
+}
+
+actions
+(
+    { name cilindro; type cellZoneSet; action new; source boxToCell; box (-1 -1 -1) (1 0.06 1); }   // las celdas por debajo de la culata
+
+    { name carasAbajo;  type faceSet; action new; source patchToFace; patch piston; }
+    { name carasArriba; type faceSet; action new; source boxToFace; box (-1 0.0599 -1) (1 0.0601 1); }      // las caras a y = 60 mm
+
+    { name abajo;  type faceZoneSet; action new; source setToFaceZone; faceSet carasAbajo; }
+    { name arriba; type faceZoneSet; action new; source setToFaceZone; faceSet carasArriba; }
+);

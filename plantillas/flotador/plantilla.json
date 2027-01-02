@@ -1,0 +1,23 @@
+{
+  "titulo": "Una caja que flota y recibe una ola",
+  "que": "Depósito de 3 × 1 m con una caja de 40 × 20 cm que pesa la mitad que el agua y una ola que la levanta, 2D (7300 celdas, solo blockMesh): incompressibleVoF, laminar, con la caja movida por el agua.",
+  "cuando": "Para cuerpos que el fluido empuja: boyas, flotadores, barcos pequeños. Se cambian la masa, el tamaño y los movimientos permitidos en constant/dynamicMeshDict; el hueco de la caja, en system/blockMeshDict.",
+  "tiempo": "Unos 4 minutos en 1 núcleo.",
+  "comprobada": "Calculada entera el 2/1/2027: desde los 4 s la caja sube y baja alrededor de 0,529 m, y en reposo flotaría a 0,533. Se inclina 14,3 grados como mucho. Con un paso de tiempo la mitad, la posición en los primeros 6 s cambia menos de 6 mm. No se ha comparado con ningún ensayo ni con una malla más fina.",
+  "portada": "flotador",
+  "figuras": [
+    {
+      "id": "flotador",
+      "pie": "A los 0, 0,75, 1,4 y 2 s."
+    },
+    {
+      "id": "flotador-malla",
+      "pie": "La malla en el segundo 1: pegada a la caja no se deforma; cede más lejos."
+    },
+    {
+      "id": "flotador-altura",
+      "pie": "La altura del centro de la caja. La línea de trazos es donde flotaría quieta: 53,3 cm."
+    }
+  ],
+  "orden": 9
+}

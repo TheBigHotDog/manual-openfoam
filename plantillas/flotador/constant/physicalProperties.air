@@ -1,0 +1,11 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      physicalProperties.air;
+}
+
+viscosityModel  constant;
+nu              1.48e-05;               // m2/s
+rho             1;                      // kg/m3

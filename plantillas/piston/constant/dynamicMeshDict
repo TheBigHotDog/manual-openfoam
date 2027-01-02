@@ -1,0 +1,30 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      dynamicMeshDict;
+}
+
+// Un borde se mueve y los puntos de dentro se recolocan por capas, como un acordeón: todas las filas se aplastan igual.
+mover
+{
+    type            motionSolver;
+    libs            ("libfvMeshMovers.so" "libfvMotionSolvers.so");
+    motionSolver    displacementLayeredMotion;
+
+    regions
+    {
+        cilindro                                // zona de celdas que se aplasta. La cámara no está en la lista: no se mueve
+        {
+            interpolationScheme linear;
+            boundaryField                       // sus dos tapas, que son zonas de caras. Las tres zonas las hace topoSet
+            {
+                abajo   { type follow; }                            // sigue al pistón: lo que diga 0/pointDisplacement
+                arriba  { type fixedValue; value uniform (0 0 0); } // quieta
+            }
+        }
+    }
+}
+
+// Lo habitual es "motionSolver displacementLaplacian; diffusivity uniform;". Con este recorrido, la malla se pliega en las
+// esquinas de la cámara cuando quedan unos 24 mm de paso. Por capas exige bloques ordenados, pero llega hasta arriba.

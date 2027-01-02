@@ -1,0 +1,21 @@
+#!/bin/sh
+# Un pistón que comprime aire: un borde se mueve y la malla se deforma (módulo fluid).
+cd "${0%/*}" || exit 1                          # trabaja siempre en la carpeta del caso
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"      # trae runApplication (hace falta el entorno cargado)
+
+# paso: ejecuta un programa, guarda su salida en log.PROGRAMA y se para si falla
+paso() { runApplication "$@" || { echo "FALLO en $*: mira su log"; exit 1; }; }
+
+paso blockMesh                                  # 1. hace la malla
+paso checkMesh                                  # 2. la revisa, sin mover
+grep -q "^Mesh OK" log.checkMesh || { echo "Malla mala: mira log.checkMesh"; exit 1; }
+paso topoSet                                    # 3. marca la zona que se aplasta y sus dos tapas
+paso foamRun                                    # 4. calcula
+paso -a checkMesh                               # 5. la revisa en cada instante guardado: cuenta el peor
+grep -q "^Failed" log.checkMesh && echo "OJO: la malla se estropea al moverse. Mira log.checkMesh"
+
+# 6. Arriba del todo el volumen es la tercera parte. Compresión ideal: p = 1e5 x 3^1.4, T = 300 x 3^0.4
+pico() { LC_ALL=C awk '!/^#/ && $2 > m { m = $2 } END { print m }' "postProcessing/$1/0/volFieldValue.dat"; }
+LC_ALL=C awk -v p="$(pico p_media)" -v T="$(pico T_media)" 'BEGIN { printf "Presión máxima: %.3f bar (ideal 4.656)   Temperatura máxima: %.1f K (ideal 465.6)\n", p / 1e5, T }' | tee resultado.txt
+
+touch piston.foam                          # fichero vacío para abrir el caso con ParaView

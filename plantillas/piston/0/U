@@ -1,0 +1,27 @@
+FoamFile
+{
+    format      ascii;
+    class       volVectorField;
+    object      U;
+}
+
+dimensions      [0 1 -1 0 0 0 0];       // m/s
+
+internalField   uniform (0 0 0);        // el gas arranca quieto
+
+boundaryField
+{
+    piston
+    {
+        type            movingWallVelocity;     // lleva la velocidad del pistón
+        value           uniform (0 0 0);
+    }
+    "(lados|culata)"
+    {
+        type            noSlip;                 // quietas. En los lados los puntos de la malla resbalan, pero la pared no se mueve
+    }
+    frenteFondo
+    {
+        type            empty;
+    }
+}

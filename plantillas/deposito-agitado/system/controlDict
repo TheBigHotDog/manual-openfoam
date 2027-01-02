@@ -1,0 +1,58 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+
+application     foamRun;
+solver          incompressibleVoF;      // dos fluidos que no se mezclan
+
+startFrom       latestTime;
+startTime       0;
+stopAt          endTime;
+endTime         8;                      // segundos: unos seis vaivenes
+deltaT          1e-3;
+
+adjustTimeStep  yes;                    // el paso se ajusta solo para cumplir el Courant
+maxCo           0.5;
+maxAlphaCo      0.5;                    // el de la superficie del agua
+maxDeltaT       0.01;
+
+writeControl    adjustableRunTime;
+writeInterval   0.05;
+purgeWrite      0;                      // guarda todos, para hacer el vídeo
+
+writeFormat     ascii;
+writePrecision  8;
+writeCompression off;
+timeFormat      general;
+timePrecision   8;
+runTimeModifiable true;
+
+functions
+{
+    agua                // volumen de agua, en m3: no puede cambiar
+    {
+        type            volFieldValue;
+        libs            ("libfieldFunctionObjects.so");
+        select          all;
+        operation       volIntegrate;
+        fields          (alpha.water);
+        writeControl    timeStep;
+        writeInterval   10;
+        writeFields     false;
+        log             false;
+    }
+
+    altura                              // altura del agua a 2 cm de la pared izquierda (con el depósito ya parado)
+    {
+        type            interfaceHeight;
+        libs            ("libfieldFunctionObjects.so");
+        alpha           alpha.water;
+        locations       ((0.06 0 0.005));
+        writeControl    timeStep;
+        writeInterval   1;
+        log             false;
+    }
+}

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Una caja que flota y recibe una ola: el agua la mueve (módulo incompressibleVoF).
+cd "${0%/*}" || exit 1                          # trabaja siempre en la carpeta del caso
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"      # trae runApplication (hace falta el entorno cargado)
+
+# paso: ejecuta un programa, guarda su salida en log.PROGRAMA y se para si falla
+paso() { runApplication "$@" || { echo "FALLO en $*: mira su log"; exit 1; }; }
+
+paso blockMesh                                  # 1. hace la malla
+paso checkMesh                                  # 2. la revisa, sin mover
+grep -q "^Mesh OK" log.checkMesh || { echo "Malla mala: mira log.checkMesh"; exit 1; }
+paso setFields                                  # 3. pone el agua en 0/alpha.water
+paso foamRun                                    # 4. calcula
+paso -a checkMesh                               # 5. la revisa en cada instante guardado: cuenta el peor
+grep -q "^Failed" log.checkMesh && echo "OJO: la malla se estropea al moverse. Mira log.checkMesh"
+
+# 6. Resumen. Quieta, la caja flotaría con el centro justo a la altura del agua (pesa la mitad): 0.533 m
+LC_ALL=C tr '()' '  ' < postProcessing/posicion/0/caja.dat | LC_ALL=C awk '!/^#/ { a = $7 < 0 ? -$7 : $7; if (a > m) m = a; if ($1 > 4) { s += $3 * ($1 - t); d += $1 - t } t = $1 }
+    END { if (!d) print "Calcula más de 4 s para sacar la media"; else printf "Altura media de la caja desde los 4 s: %.3f m (en reposo: 0.533)   Mayor inclinación: %.1f grados\n", s / d, m }' | tee resultado.txt
+
+touch flotador.foam                          # fichero vacío para abrir el caso con ParaView

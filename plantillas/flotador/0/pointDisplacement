@@ -1,0 +1,28 @@
+FoamFile
+{
+    format      ascii;
+    class       pointVectorField;
+    object      pointDisplacement;
+}
+
+// Cuánto se aparta cada PUNTO de la malla de su sitio inicial, en metros
+dimensions      [0 1 0 0 0 0 0];
+
+internalField   uniform (0 0 0);
+
+boundaryField
+{
+    "(paredes|atmosfera)"
+    {
+        type            fixedValue;             // el borde del depósito no se mueve
+        value           uniform (0 0 0);
+    }
+    caja
+    {
+        type            calculated;             // lo que diga el cálculo del cuerpo
+    }
+    frenteFondo
+    {
+        type            empty;
+    }
+}

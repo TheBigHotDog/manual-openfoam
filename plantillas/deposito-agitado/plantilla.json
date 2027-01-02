@@ -1,0 +1,19 @@
+{
+  "titulo": "Un depósito que se agita",
+  "que": "Depósito cerrado de 1 × 0,6 m con 30 cm de agua que recibe un tirón de 4 cm, 2D (6000 celdas, solo blockMesh): incompressibleVoF, laminar, con toda la malla moviéndose en bloque.",
+  "cuando": "Para líquidos que chapotean en algo que se mueve: una cisterna, un tanque en un barco, una probeta. Se cambian el recorrido en constant/dynamicMeshDict, las medidas en system/blockMeshDict y la altura del agua en system/setFieldsDict.",
+  "tiempo": "Unos 2 minutos en 1 núcleo.",
+  "comprobada": "Calculada entera el 2/1/2027: el agua va y viene cada 1,315 s; la teoría de olas pequeñas da 1,319. El volumen de agua no cambia. Sin modelo de turbulencia y con una sola malla.",
+  "portada": "deposito-agitado",
+  "figuras": [
+    {
+      "id": "deposito-agitado",
+      "pie": "A los 0, 0,4, 0,8 y 1,45 s. El recuadro es el depósito, que avanza 4 cm y se para."
+    },
+    {
+      "id": "deposito-altura",
+      "pie": "La altura del agua a 2 cm de la pared izquierda. El primer medio segundo es el tirón; después, el agua sigue sola."
+    }
+  ],
+  "orden": 7
+}

@@ -1,0 +1,30 @@
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      alpha.water;
+}
+
+// 1 es agua, 0 es aire. El agua la pone setFields y la guarda en 0/alpha.water;
+// este .orig no se toca, y así se puede repetir desde cero.
+dimensions      [0 0 0 0 0 0 0];
+
+internalField   uniform 0;
+
+boundaryField
+{
+    "(paredes|caja)"
+    {
+        type            zeroGradient;   // el agua toca la pared a 90°
+    }
+    atmosfera
+    {
+        type            inletOutlet;
+        inletValue      uniform 0;      // si entra algo, es aire
+        value           uniform 0;
+    }
+    frenteFondo
+    {
+        type            empty;
+    }
+}

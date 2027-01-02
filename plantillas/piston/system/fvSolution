@@ -1,0 +1,39 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+
+solvers
+{
+    "(p|pcorr).*"
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-8;
+        relTol          0;
+    }
+
+    "rho.*"
+    {
+        solver          diagonal;
+    }
+
+    "(U|e).*"
+    {
+        solver          PBiCGStab;
+        preconditioner  DILU;
+        tolerance       1e-8;
+        relTol          0;
+    }
+}
+
+PIMPLE
+{
+    momentumPredictor   yes;
+    nOuterCorrectors    2;              // el volumen, la presión y la temperatura cambian a la vez
+    nCorrectors         2;
+    nNonOrthogonalCorrectors 0;         // por capas, la malla no se tuerce
+    correctPhi          no;
+}

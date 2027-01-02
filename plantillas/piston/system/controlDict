@@ -1,0 +1,72 @@
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+
+application     foamRun;
+solver          fluid;                  // gas compresible con temperatura
+
+startFrom       latestTime;
+startTime       0;
+stopAt          endTime;
+endTime         0.04;                   // segundos: una vuelta entera, subir y bajar
+deltaT          1e-5;
+
+adjustTimeStep  yes;                    // el paso se ajusta solo para cumplir el Courant
+maxCo           0.5;
+maxDeltaT       1e-4;
+
+writeControl    adjustableRunTime;
+writeInterval   1e-3;
+purgeWrite      0;                      // guarda todos, para hacer el vídeo
+
+writeFormat     ascii;
+writePrecision  8;
+writeCompression off;
+timeFormat      general;
+timePrecision   8;
+runTimeModifiable true;
+
+functions
+{
+    p_media             // Pa
+    {
+        type            volFieldValue;
+        libs            ("libfieldFunctionObjects.so");
+        select          all;
+        operation       volAverage;
+        fields          (p);
+        writeControl    timeStep;
+        writeInterval   1;
+        writeFields     false;
+        log             false;
+    }
+
+    T_media             // K
+    {
+        type            volFieldValue;
+        libs            ("libfieldFunctionObjects.so");
+        select          all;
+        operation       volAverage;
+        fields          (T);
+        writeControl    timeStep;
+        writeInterval   1;
+        writeFields     false;
+        log             false;
+    }
+
+    masa                // kg: el cilindro está cerrado, no puede cambiar
+    {
+        type            volFieldValue;
+        libs            ("libfieldFunctionObjects.so");
+        select          all;
+        operation       volIntegrate;
+        fields          (rho);
+        writeControl    timeStep;
+        writeInterval   1;
+        writeFields     false;
+        log             false;
+    }
+}

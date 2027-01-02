@@ -1,0 +1,20 @@
+#!/bin/sh
+# Un depósito con agua que recibe un tirón: la malla entera se mueve (módulo incompressibleVoF).
+cd "${0%/*}" || exit 1                          # trabaja siempre en la carpeta del caso
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"      # trae runApplication (hace falta el entorno cargado)
+
+# paso: ejecuta un programa, guarda su salida en log.PROGRAMA y se para si falla
+paso() { runApplication "$@" || { echo "FALLO en $*: mira su log"; exit 1; }; }
+
+paso blockMesh                                  # 1. hace la malla
+paso checkMesh                                  # 2. la revisa
+grep -q "^Mesh OK" log.checkMesh || { echo "Malla mala: mira log.checkMesh"; exit 1; }
+paso setFields                                  # 3. pone el agua en 0/alpha.water
+paso foamRun                                    # 4. calcula
+
+# 5. Periodo del chapoteo: cada cuánto cruza el agua su altura media, subiendo, desde que el depósito se para
+LC_ALL=C awk '!/^#/ && $1 > 0.5 { h = $2 - 0.3; if (n && a < 0 && h >= 0) { c = tt - a * ($1 - tt) / (h - a); if (!k++) p = c; u = c } n = 1; a = h; tt = $1 }
+    END { if (k < 2) print "Muy pocos vaivenes para medir el periodo"; else printf "Periodo del chapoteo: %.3f s   (teoría de olas pequeñas: 1.319 s, para 1 m de ancho y 0.3 m de agua)\n", (u - p) / (k - 1) }' \
+    postProcessing/altura/0/height.dat | tee resultado.txt
+
+touch deposito-agitado.foam                          # fichero vacío para abrir el caso con ParaView
