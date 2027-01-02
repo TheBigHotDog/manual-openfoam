@@ -215,6 +215,12 @@ function pestanas(xs, n, tit, elegida, alElegir) {         // ficheros a la izqu
   if (xs.length) pon(Math.max(0, elegida || 0));
   return el("section", { class: "bq c12 conf" }, tabs, der);
 }
+/* ---- copiar una plantilla sin riesgo: entre paréntesis y con set -e, si algo falla no se toca nada más (sin && detrás del paréntesis: anularía el set -e); y no pisa un caso que ya exista */
+function copiaPlantilla(nombre, dest) {
+  const rep = M.publico && M.publico.repo.split("/").pop();
+  return ["(", "set -e", `if [ -e ${dest} ]; then echo "Ya existe ${dest}: cámbiale el nombre o bórralo antes"; exit 1; fi`,
+    rep && `[ -d ${rep} ] || git clone ${M.publico.repo}`, "mkdir -p ~/OpenFOAM/Casos", `cp -r ${rep || "~/OpenFOAM/manual"}/plantillas/${nombre} ${dest}`, `cd ${dest}`];
+}
 /* ---- el caso entero con una opción: la plantilla y lo que cambia en ella (montaje.py) */
 function casoEntero(cid, f) {                              
   const x = (M.montajes || {})[cid + "/" + f.id], p = x && M.plantillas.find(y => y.nombre === x.base); if (!p) return null;
@@ -225,8 +231,8 @@ function casoEntero(cid, f) {
   const resto = fs.filter(r => !suyos.some(y => y.titulo === r) && !sobra(r)).map(r => pon(r, "igual", "igual")).sort((a, b) => orden(a.titulo) - orden(b.titulo));
   const dest = `~/OpenFOAM/Casos/${f.id}`, todo = { ...x.nuevo, ...x.cambia };
   const dir = r => r.split("/").slice(0, -1).join("/"), carpetas = [...new Set(Object.keys(todo).map(dir))].filter(d => d && !Object.keys(p.ficheros).some(r => dir(r) === d));
-  const guion = () => [`# Un caso nuevo con ${f.id}, a partir de la plantilla ${x.base}. No lo pegues encima de un caso tuyo.`, M.publico && `git clone ${M.publico.repo}`, "mkdir -p ~/OpenFOAM/Casos", `cp -r ${M.publico ? M.publico.repo.split("/").pop() : "~/OpenFOAM/manual"}/plantillas/${x.base} ${dest} && cd ${dest}`, x.fuera.length > 0 && "rm " + x.fuera.join(" "), carpetas.length > 0 && "mkdir -p " + carpetas.join(" "),
-    ...Object.entries(todo).map(([r, t]) => `cat > ${r} <<'FIN'\n${t.replace(/\n*$/, "\n")}FIN`), x.ya && x.ya !== "./Allrun" ? x.ya : "./Allrun"].filter(Boolean).join("\n") + "\n";
+  const guion = () => [`# Un caso nuevo con ${f.id}, a partir de la plantilla ${x.base}. Si un paso falla, se para ahí.`, ...copiaPlantilla(x.base, dest), x.fuera.length > 0 && "rm " + x.fuera.join(" "), carpetas.length > 0 && "mkdir -p " + carpetas.join(" "),
+    ...Object.entries(todo).map(([r, t]) => `cat > ${r} <<'FIN'\n${t.replace(/\n*$/, "\n")}FIN`), x.ya && x.ya !== "./Allrun" ? x.ya : "./Allrun", `echo "Hecho: está en ${dest}"`, ")"].filter(Boolean).join("\n") + "\n";
   return { x, p, suyos, resto, guion };
 }
 
@@ -436,7 +442,7 @@ function plantillas(resto) {
   return el("div", { class: "pag" }, el("div", { class: "cabt" }, el("div", {}, el("p", { class: "miga" }, el("a", { href: "#/plantillas", text: "Plantillas" })), el("h1", { text: p.titulo || p.nombre })), el("p", { class: "res" }, enLinea(p.que))),
     el("div", { class: "rej" }, bloque("c4", "", "Cuándo usarla", el("p", {}, enLinea(p.cuando || ""))), bloque("c4", "", "Lo que tarda", el("p", {}, enLinea(p.tiempo || "Sin medir."))), bloque("c4", "", "Qué está comprobado", el("p", {}, enLinea(p.comprobada || "Nada."))),
       (p.figuras || []).length > 0 && el("div", { class: "c12 figs" }, p.figuras.map(x => figura(x.id, x.pie, x.escala))),
-      el("div", { class: "c12" }, codigo(`${M.publico ? `git clone ${M.publico.repo}\nmkdir -p ~/OpenFOAM/Casos\ncp -r ${M.publico.repo.split("/").pop()}` : "cp -r ~/OpenFOAM/manual"}/plantillas/${p.nombre} ${dest}\ncd ${dest} && ./Allrun`, "bash", "Copiarla y lanzarla")),
+      el("div", { class: "c12" }, codigo([...copiaPlantilla(p.nombre, dest), "./Allrun", `echo "Hecho: está en ${dest}"`, ")"].filter(Boolean).join("\n"), "bash", "Copiarla y lanzarla")),
       pestanas(fs.map(x => ({ titulo: x, codigo: p.ficheros[x] })), "", "Ficheros", fs.indexOf(r) >= 0 ? fs.indexOf(r) : fs.indexOf("Allrun"), x => { history.replaceState(null, "", `#/plantillas/${p.nombre}/${x.titulo}`); antes = `plantillas/${p.nombre}/${x.titulo}`; })));
 }
 function glosario() {
