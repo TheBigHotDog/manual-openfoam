@@ -224,7 +224,8 @@ function casoEntero(cid, f) {
   const suyos = [...Object.keys(x.nuevo).map(r => pon(r, "nuevo", "crear")), ...Object.keys(x.cambia).map(r => pon(r, "cambia", "cambia")), ...fs.filter(r => nom.has(r) && !(r in x.cambia) && !(r in x.nuevo)).map(r => pon(r, x.ya ? "" : "igual", "igual"))].sort((a, b) => orden(a.titulo) - orden(b.titulo));
   const resto = fs.filter(r => !suyos.some(y => y.titulo === r) && !sobra(r)).map(r => pon(r, "igual", "igual")).sort((a, b) => orden(a.titulo) - orden(b.titulo));
   const dest = `~/OpenFOAM/Casos/${f.id}`, todo = { ...x.nuevo, ...x.cambia };
-  const guion = () => [`# Un caso nuevo con ${f.id}, a partir de la plantilla ${x.base}. No lo pegues encima de un caso tuyo.`, M.publico && `git clone ${M.publico.repo}`, "mkdir -p ~/OpenFOAM/Casos", `cp -r ${M.publico ? M.publico.repo.split("/").pop() : "~/OpenFOAM/manual"}/plantillas/${x.base} ${dest} && cd ${dest}`, x.fuera.length > 0 && "rm " + x.fuera.join(" "),
+  const dir = r => r.split("/").slice(0, -1).join("/"), carpetas = [...new Set(Object.keys(todo).map(dir))].filter(d => d && !Object.keys(p.ficheros).some(r => dir(r) === d));
+  const guion = () => [`# Un caso nuevo con ${f.id}, a partir de la plantilla ${x.base}. No lo pegues encima de un caso tuyo.`, M.publico && `git clone ${M.publico.repo}`, "mkdir -p ~/OpenFOAM/Casos", `cp -r ${M.publico ? M.publico.repo.split("/").pop() : "~/OpenFOAM/manual"}/plantillas/${x.base} ${dest} && cd ${dest}`, x.fuera.length > 0 && "rm " + x.fuera.join(" "), carpetas.length > 0 && "mkdir -p " + carpetas.join(" "),
     ...Object.entries(todo).map(([r, t]) => `cat > ${r} <<'FIN'\n${t.replace(/\n*$/, "\n")}FIN`), x.ya && x.ya !== "./Allrun" ? x.ya : "./Allrun"].filter(Boolean).join("\n") + "\n";
   return { x, p, suyos, resto, guion };
 }
