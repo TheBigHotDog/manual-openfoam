@@ -1,0 +1,24 @@
+{
+  "titulo": "Un escalón medido en un túnel de viento",
+  "que": "El escalón de Driver y Seegmiller (1985): aire a 44 m/s sobre un escalón de 12,7 mm, Reynolds 36 000, 2D (19 339 celdas, solo blockMesh): incompressibleFluid y kOmegaSST con función de pared. Al acabar escribe lo medido junto a lo calculado.",
+  "cuando": "Para ver cuánto se equivoca un modelo antes de usarlo en tu caso. Se cambia el modelo en constant/momentumTransport, con sus campos en 0/; la página que compara los modelos da los valores de entrada.",
+  "tiempo": "Algo más de 1 minuto en 1 núcleo.",
+  "comprobada": "Calculada entera el 2/1/2027: el aire se vuelve a pegar a 6,02 alturas y lo medido es 6,26 ± 0,10, un 4 % corto. Con el doble de celdas en cada dirección sale 6,01. El roce queda un 11 % por debajo de lo medido a 20 alturas.",
+  "portada": "escalon-medido",
+  "figuras": [
+    {
+      "id": "escalon-medido",
+      "pie": "Velocidad y líneas de corriente. La marca naranja es donde se midió que el aire se vuelve a pegar.",
+      "escala": [
+        "vel",
+        "0",
+        "45 m/s"
+      ]
+    },
+    {
+      "id": "experimento-pega",
+      "pie": "Dónde se pega con cada modelo. El de esta plantilla es kOmegaSST (pared)."
+    }
+  ],
+  "orden": 2
+}

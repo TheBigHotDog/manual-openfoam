@@ -1,0 +1,28 @@
+#!/bin/sh
+# El escalón de Driver y Seegmiller: se calcula y se compara con lo que se midió.
+cd "${0%/*}" || exit 1                          # trabaja siempre en la carpeta del caso
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"      # trae runApplication (hace falta el entorno cargado)
+
+# runApplication ejecuta un programa y guarda lo que dice en log.PROGRAMA.
+# Si ese log ya existe, SE SALTA el paso: para repetirlo todo, ./Allclean antes.
+# paso() añade que el Allrun se pare si algo falla (runApplication solo no lo hace).
+paso() { runApplication "$@" || { echo "FALLO en $*: mira su log"; exit 1; }; }
+
+paso blockMesh                                  # 1. hace la malla en constant/polyMesh
+paso checkMesh                                  # 2. la revisa
+grep -q "^Mesh OK" log.checkMesh || { echo "Malla mala: mira log.checkMesh"; exit 1; }
+paso foamRun                                    # 3. calcula
+
+# 4. roce.txt: x/H y cf de la pared de abajo. En incompressibleFluid, wallShearStress ya va dividido por la densidad,
+#    y apunta contra la corriente: por eso el signo menos. cf = -roce / (0,5 x 44,2^2)
+f=$(ls -d postProcessing/roce/*/ | sort -t/ -k3 -g | tail -1)pared.xy
+LC_ALL=C awk -v H=0.0127 '!/^#/ && ($2 < 1e-6 || $1 < 0) { printf "%.4f %.6f\n", $1 / H, -$4 / (0.5 * 44.2^2) }' "$f" | sort -g > roce.txt
+
+# 5. Dónde se vuelve a pegar el aire (cf pasa de negativo a positivo) y comparación punto a punto
+LC_ALL=C awk 'NR == FNR { x[NR] = $1; c[NR] = $2; n = NR; next }
+    FNR == 1 { for (i = 2; i <= n; i++) if (x[i] > 2 && c[i-1] < 0 && c[i] >= 0) r = x[i-1] - c[i-1] * (x[i] - x[i-1]) / (c[i] - c[i-1])
+               printf "El aire se vuelve a pegar a %.2f alturas (medido: 6.26, con un margen de 0.10)\n\n  x/H    cf medido   cf calculado\n", r }
+    !/^#/ { for (i = 2; i < n && x[i] < $1; i++); printf "%6.2f   %9.5f   %9.5f\n", $1, $2, c[i-1] + (c[i] - c[i-1]) * ($1 - x[i-1]) / (x[i] - x[i-1]) }' \
+    roce.txt medido/cf.txt | tee resultado.txt
+
+touch escalon-medido.foam                       # fichero vacío para abrir el caso con ParaView

@@ -1,0 +1,53 @@
+// EL MANDO DEL CÁLCULO: qué se resuelve, hasta cuándo, cada cuánto se guarda y qué se mide.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+
+application     foamRun;                // el programa: en OpenFOAM 11, casi siempre este
+solver          incompressibleFluid;    // el módulo de física que carga foamRun
+
+startFrom       latestTime;     // sigue desde lo último guardado (la primera vez, desde 0)
+startTime       0;
+stopAt          endTime;
+endTime         4000;           // en estacionario son ITERACIONES, no segundos
+deltaT          1;              // una iteración cada vez
+
+writeControl    timeStep;       // writeInterval se cuenta en iteraciones
+writeInterval   500;            // guarda los campos cada 500
+purgeWrite      2;              // y conserva solo los dos últimos
+writeFormat     ascii;          // texto: se puede leer y procesar con Python
+writePrecision  8;
+writeCompression off;
+timeFormat      general;
+timePrecision   6;
+
+runTimeModifiable true;         // relee los diccionarios si los cambias con el caso en marcha
+
+functions
+{
+    #includeFunc wallShearStress        // el roce en las paredes: donde cambia de signo, el aire se vuelve a pegar
+    #includeFunc yPlus
+
+    // El roce en cada cara de la pared de abajo, en una tabla de texto
+    roce
+    {
+        type            surfaces;
+        libs            ("libsampling.so");
+        writeControl    writeTime;
+        surfaceFormat   raw;
+        interpolationScheme cell;
+        fields          (wallShearStress);
+        surfaces
+        (
+            pared
+            {
+                type        patch;
+                patches     (paredInferior);
+                interpolate false;
+            }
+        );
+    }
+}

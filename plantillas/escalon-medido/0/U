@@ -1,0 +1,43 @@
+// VELOCIDAD, en m/s. Un fichero de campo tiene siempre tres partes:
+// las unidades, el valor inicial dentro y lo que pasa en cada contorno.
+FoamFile
+{
+    format      ascii;
+    class       volVectorField;     // vector en las celdas (tres componentes)
+    object      U;                  // se llama como el fichero
+}
+
+dimensions      [0 1 -1 0 0 0 0];   // kg^0 m^1 s^-1: m/s
+
+internalField   uniform (42.21 0 0);    // todo arranca con la velocidad de entrada
+
+boundaryField                       // los nombres son los de system/blockMeshDict
+{
+    entrada
+    {
+        type            fixedValue;
+        value           uniform (42.21 0 0);    // algo menos que los 44,2 m/s medidos antes del escalón: por el camino se acelera en el centro
+    }
+
+    salida
+    {
+        type            inletOutlet;            // el aire sale libre (gradiente nulo)...
+        inletValue      uniform (0 0 0);        // ...y si algo intenta volver a entrar, entra con 0
+        value           uniform (0 0 0);        // valor de arranque
+    }
+
+    "(paredSuperior|paredInferior)"             // las comillas agrupan contornos con una expresión regular
+    {
+        type            noSlip;                 // pared quieta: velocidad cero
+    }
+
+    simetria
+    {
+        type            symmetry;
+    }
+
+    frenteFondo
+    {
+        type            empty;                  // caso 2D: en z no se calcula nada
+    }
+}

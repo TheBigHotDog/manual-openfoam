@@ -1,0 +1,45 @@
+// ENERGÍA CINÉTICA TURBULENTA k, en m²/s²: cuánta turbulencia trae el aire.
+//   k = 0,0005 U²: una corriente muy limpia, como la de un túnel de viento. Es un valor supuesto.
+//   Apenas importa: la capa de la pared crece sola en el conducto de 1,4 m que hay antes del escalón.
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      k;
+}
+
+dimensions      [0 2 -2 0 0 0 0];
+
+internalField   uniform 0.9768;      // el mismo valor que la entrada
+
+boundaryField
+{
+    entrada
+    {
+        type            fixedValue;
+        value           uniform 0.9768;
+    }
+
+    salida
+    {
+        type            inletOutlet;
+        inletValue      uniform 0.9768;
+        value           uniform 0.9768;
+    }
+
+    "(paredSuperior|paredInferior)"
+    {
+        type            kqRWallFunction;        // función de pared para k (gradiente nulo)
+        value           uniform 0.9768;
+    }
+
+    simetria
+    {
+        type            symmetry;
+    }
+
+    frenteFondo
+    {
+        type            empty;
+    }
+}

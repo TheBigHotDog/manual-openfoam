@@ -1,0 +1,45 @@
+// FRECUENCIA DE LA TURBULENCIA omega, en 1/s: pareja de k en el modelo kOmegaSST.
+//   omega = k / nut, con nut = 50 veces la viscosidad del aire: 0,9768 / (50 x 1,559e-5) = 1253 1/s
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      omega;
+}
+
+dimensions      [0 0 -1 0 0 0 0];
+
+internalField   uniform 1253;
+
+boundaryField
+{
+    entrada
+    {
+        type            fixedValue;
+        value           uniform 1253;
+    }
+
+    salida
+    {
+        type            inletOutlet;
+        inletValue      uniform 1253;
+        value           uniform 1253;
+    }
+
+    "(paredSuperior|paredInferior)"
+    {
+        type            omegaWallFunction;      // función de pared para omega
+        blended         true;                   // mezcla la fórmula de cerca y la de lejos según el y+
+        value           uniform 1253;
+    }
+
+    simetria
+    {
+        type            symmetry;
+    }
+
+    frenteFondo
+    {
+        type            empty;
+    }
+}

@@ -1,0 +1,11 @@
+// EL FLUIDO. Con incompressibleFluid basta la viscosidad cinemática: la densidad no aparece.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      physicalProperties;
+}
+
+viscosityModel  constant;                       // fluido newtoniano, viscosidad fija
+
+nu              [0 2 -1 0 0 0 0] 1.5593e-05;   // Reynolds 36 000 con la altura del escalón

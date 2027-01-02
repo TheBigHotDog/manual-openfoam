@@ -1,0 +1,85 @@
+// EL ESCALÓN DE DRIVER Y SEEGMILLER (1985). Las coordenadas van en alturas de escalón; x = 0 es el borde.
+//
+//    simetría |          pared de arriba                          y = 9
+//    ---------+------------------------------------------------+
+//    entrada                                                    |
+//    ---------+----------------------+                          |  y = 1: pared de antes
+//    simetría |   pared de abajo     |                   salida |
+//           -110                     +--------------------------+  y = 0
+//   x = -130                         0                         50
+//
+// Las 110 alturas de conducto dejan crecer la capa de la pared hasta el grosor que se midió.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+
+convertToMeters 0.0127;         // la altura del escalón: 12,7 mm
+
+vertices
+(
+    (-130 1 0)
+    (-110 1 0)
+    (0 1 0)
+    (50 1 0)
+    (-130 9 0)
+    (-110 9 0)
+    (0 9 0)
+    (50 9 0)
+    (0 0 0)
+    (50 0 0)
+    (-130 1 1)
+    (-110 1 1)
+    (0 1 1)
+    (50 1 1)
+    (-130 9 1)
+    (-110 9 1)
+    (0 9 1)
+    (50 9 1)
+    (0 0 1)
+    (50 0 1)
+);
+
+blocks
+(
+    hex (0 1 5 4 10 11 15 14) (20 51 1) simpleGrading (((20 20 0.2)) ((3 25 5.55556) (3 11 1.2) (2 15 0.15)) 1)
+    hex (1 2 6 5 11 12 16 15) (113 51 1) simpleGrading (((10 10 5) (80 51 0.6) (18 30 0.208333) (2 22 0.072)) ((3 25 5.55556) (3 11 1.2) (2 15 0.15)) 1)
+    hex (2 3 7 6 12 13 17 16) (172 51 1) simpleGrading (((1 30 5.83333) (9 89 2) (40 53 15.7143)) ((3 25 5.55556) (3 11 1.2) (2 15 0.15)) 1)
+    hex (8 9 3 2 18 19 13 12) (172 22 1) simpleGrading (((1 30 5.83333) (9 89 2) (40 53 15.7143)) ((0.5 11 1) (0.5 11 1)) 1)
+);
+
+boundary
+(
+    entrada
+    {
+        type    patch;
+        faces   ((0 4 14 10));
+    }
+    salida
+    {
+        type    patch;
+        faces   ((9 3 13 19) (3 7 17 13));
+    }
+    simetria
+    {
+        type    symmetry;
+        faces   ((0 1 11 10) (4 5 15 14));
+    }
+    paredSuperior
+    {
+        type    wall;
+        faces   ((5 6 16 15) (6 7 17 16));
+    }
+    paredInferior
+    {
+        type    wall;
+        faces   ((1 2 12 11) (2 8 18 12) (8 9 19 18));
+    }
+    frenteFondo
+    {
+        type    empty;
+        faces   ((4 5 1 0) (10 11 15 14) (5 6 2 1) (11 12 16 15) (6 7 3 2) (12 13 17 16) (2 3 9 8) (18 19 13 12));
+    }
+);
