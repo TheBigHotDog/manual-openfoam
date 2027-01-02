@@ -230,3 +230,13 @@ dl.claves { margin: 0; display: grid; grid-template-columns: minmax(140px, max-c
   .busca .resl { left: 0; right: 0; }
   #barra:has(#buscar:focus) #marca { display: none; }
 }
+
+/* ---- Un tema entero para imprimir o guardar en PDF */
+.impr .hojai { margin-top: 18px; } .impr .hojai > h1 { font-size: 34px; } .impr .hojai h2 { margin-top: 1.6em; } .impr ol .lim { text-align: left; }
+@media print {
+  .noimp, .impr .miga, .pag > .ir { display: none; }
+  .impr .hojai { break-before: page; border: 0; padding: 0; box-shadow: none; margin: 0; }
+  .impr h2, .impr h3 { break-after: avoid; } .impr :is(.fig, tr, .nota) { break-inside: avoid; }
+  .impr .cod pre, .impr .cod code { font-size: 9.5px; line-height: 1.45; } .impr td code, .impr th code { white-space: normal; overflow-wrap: anywhere; } .impr table { max-width: 100%; }
+  .impr .codigo, .impr .cod pre { white-space: pre-wrap; overflow: visible; max-height: none; }
+}

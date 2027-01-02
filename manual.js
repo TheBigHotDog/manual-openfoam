@@ -150,7 +150,8 @@ function tema(id) {                                        // título, atajos, c
     nf && ["Fallos", el("p", {}, el("a", { href: "#/fallos/@" + id, text: nf === 1 ? "1 fallo de este tema" : `${nf} fallos de este tema` }), ", con causa y arreglo.")]].filter(Boolean);
   return el("div", { class: "pag" }, cabecera(t.pregunta || t.titulo, t.que),
     (t.atajos || []).length > 0 && el("nav", { class: "fg atajos", "aria-label": "Atajos" }, el("b", { text: "Ir directo a" }), t.atajos.map(x => el("a", { class: "bot chip", href: "#/" + x.a, text: x.t })), cs.length > 0 && el("button", { class: "chip", type: "button", text: "Guías ↓", onclick: () => gs.scrollIntoView({ behavior: quieto.matches ? "auto" : "smooth" }) })),
-    cs.map(c => catalogo(c)), gs, pie.length > 0 && el("div", { class: "rej piet" }, pie.map(([tit, ...h]) => bloque({ 1: "c12", 2: "c6", 3: "c4", 4: "c3" }[pie.length], "", tit, ...h))));
+    cs.map(c => catalogo(c)), gs, pie.length > 0 && el("div", { class: "rej piet" }, pie.map(([tit, ...h]) => bloque({ 1: "c12", 2: "c6", 3: "c4", 4: "c3" }[pie.length], "", tit, ...h))),
+    el("p", { class: "ir" }, el("a", { class: "bot", href: "#/imprimir/" + t.id, text: "Todas las guías de este tema, para imprimir" })));
 }
 const MAXCMP = 3;
 function catalogo(cid) {                                   // a la izquierda, filtros; a la derecha, la lista: cada uno se abre al pincharlo y se compara con otros
@@ -305,6 +306,15 @@ function pagina(p) {
       el("article", {}, intro.childNodes.length > 0 && el("section", { class: "bq intro" }, intro), dets,
         el("nav", { class: "pie", "aria-label": "Anterior y siguiente" }, a && el("a", { class: "q", href: "#/" + a.ruta }, el("i", { text: "←" }), el("span", {}, el("small", { text: "Antes" }), el("b", { text: a.titulo }))), s && el("a", { class: "q", href: "#/" + s.ruta }, el("i", { text: "→" }), el("span", {}, el("small", { text: "Después" }), el("b", { text: s.titulo })))),
         !M.publico && el("p", { class: "origen" }, "Para corregir esta página: ", el("code", { text: "~/OpenFOAM/manual/" + p.fichero })))));
+}
+
+function imprimible(id) {                                   // un tema entero seguido, para imprimirlo o guardarlo en PDF
+  const t = TEMAS.find(x => x.id === id); if (!t) return nada();
+  document.title = t.titulo + " · Manual de OpenFOAM";
+  const hojas = t.pags.map((p, i) => { const c = prosa(p.texto, p.ruta); c.querySelectorAll(".ancla").forEach(x => x.remove()); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id")); return el("section", { class: "bq hojai", id: "h-" + i }, el("h1", { text: p.titulo }), el("p", { class: "res", text: p.resumen }), c); });
+  return el("div", { class: "pag impr" }, cabecera(t.titulo, t.que, el("p", { class: "miga" }, el("a", { href: "#/tema/" + t.id, text: "Volver a " + t.titulo }))),
+    el("p", { class: "ir noimp" }, el("button", { class: "bot", type: "button", text: "Imprimir o guardar en PDF", onclick: () => print() })),
+    el("nav", { class: "bq", "aria-label": "Contenido" }, el("h2", { text: "Contenido" }), el("ol", {}, t.pags.map((p, i) => el("li", {}, el("button", { class: "lim", type: "button", text: p.titulo, onclick: () => $("h-" + i).scrollIntoView() }))))), hojas);
 }
 
 /* ---- archivos, fallos, plantillas y glosario */
@@ -545,12 +555,12 @@ function ir() {
     const otra = antes === null || antes.split("/").slice(0, a === "plantillas" ? 2 : 1).join() !== base.split("/").slice(0, a === "plantillas" ? 2 : 1).join() || p || a === "catalogo" || a === "tema";
     const cambia = () => {
       const rama = document.querySelector(".rama"), alt = rama && rama.scrollTop;
-      pr.replaceChildren(p ? pagina(p) : !r ? portada() : a === "tema" ? tema(b) : a === "catalogo" ? ficha(b, c[0], c[1]) : a === "arbol" ? arbol(resto) : a === "fallos" ? fallos(b) : a === "caso" ? caso() : a === "plantillas" ? plantillas(resto) : a === "glosario" ? glosario() : a === "buscar" ? buscar(resto) : nada());
+      pr.replaceChildren(p ? pagina(p) : !r ? portada() : a === "tema" ? tema(b) : a === "catalogo" ? ficha(b, c[0], c[1]) : a === "arbol" ? arbol(resto) : a === "fallos" ? fallos(b) : a === "caso" ? caso() : a === "plantillas" ? plantillas(resto) : a === "imprimir" ? imprimible(b) : a === "glosario" ? glosario() : a === "buscar" ? buscar(resto) : nada());
       if (!otra && a === "arbol") { const x = document.querySelector(".rama"); if (x) x.scrollTop = alt; }
     };
     cambia(); antes = base;
     if (otra) { scrollTo(0, 0); if (document.activeElement === document.body || !document.activeElement.closest("#barra .busca")) pr.focus({ preventScroll: true }); }
-    const act = p ? (temaDe(p) || {}).id : a === "tema" ? b : a === "catalogo" ? (temaCat(b) || {}).id : null;
+    const act = p ? (temaDe(p) || {}).id : a === "tema" || a === "imprimir" ? b : a === "catalogo" ? (temaCat(b) || {}).id : null;
     for (const x of $("temas").children) { if (x.dataset.t === act) { x.setAttribute("aria-current", "page"); x.scrollIntoView({ block: "nearest", inline: "nearest" }); } else x.removeAttribute("aria-current"); }
     for (const x of $("consulta").children) ["#/" + a, "#/" + base].includes(x.getAttribute("href")) ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current");
     if (vigia) vigia.disconnect();
