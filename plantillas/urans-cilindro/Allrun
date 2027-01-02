@@ -8,6 +8,7 @@ paso() { runApplication "$@" || { echo "FALLO en: $* (mira su log)"; exit 1; }; 
 
 [ -f log.blockMesh ] || paso blockMesh      # la malla puede venir ya hecha de Allrun.estacionario
 [ -f log.checkMesh ] || paso checkMesh
+grep -q "^Mesh OK" log.checkMesh || { echo "Malla mala: mira log.checkMesh"; exit 1; }
 paso foamRun
 
 grep -q '^End' log.foamRun || { echo "foamRun no ha llegado al final: tail log.foamRun"; exit 1; }

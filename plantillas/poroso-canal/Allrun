@@ -9,10 +9,11 @@ paso() { runApplication "$@" || { echo "FALLO en $*: mira su log"; exit 1; }; }
 
 paso blockMesh                                  # 1. malla, con la zona "filtro"
 paso checkMesh                                  # 2. la revisa
+grep -q "^Mesh OK" log.checkMesh || { echo "Malla mala: mira log.checkMesh"; exit 1; }
 paso foamRun                                    # 3. calcula. log.foamRun dice cuántas celdas ha cogido el filtro
 
 # 4. Lo que ha salido contra lo que tenía que salir
-LC_ALL=C awk '!/^#/ { p = $2 } END { printf "Pérdida: %.4f m2/s2   (a mano: 10 x 2^2 / 2 = 20)\n", p }' \
+LC_ALL=C awk '!/^#/ { p = $2 } END { printf "Pérdida: %.4f m2/s2   (a mano, con los valores de la plantilla: 10 x 2^2 / 2 = 20)\n", p }' \
     postProcessing/perdida/0/fieldValueDelta.dat | tee resultado.txt
 
 touch poroso-canal.foam                         # fichero vacío para abrir el caso con ParaView

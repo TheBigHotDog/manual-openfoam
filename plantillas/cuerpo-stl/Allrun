@@ -16,6 +16,7 @@ paso blockMesh                                  # 2. malla de fondo
 paso surfaceFeatures                            # 3. aristas vivas del STL
 paso snappyHexMesh -overwrite                   # 4. la malla de verdad
 paso checkMesh                                  # 5. la revisa
+grep -q "^Mesh OK" log.checkMesh || { echo "Malla mala: mira log.checkMesh"; exit 1; }
 
 if [ "$n" -gt 1 ]; then                         # 6. la reparte, si hay varios núcleos
     foamDictionary system/decomposeParDict -entry numberOfSubdomains -set "$n" > /dev/null

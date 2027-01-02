@@ -22,7 +22,7 @@ divSchemes
 {
     default         none;
     div(phi,U)      Gauss linear;       // centrado: vale porque la malla es muy regular. Con otra, Gauss LUST grad(U)
-    // Las dos siguientes solo las usa el DES
+    // WALE no usa las dos siguientes. k: el DES, kEqn y dynamicKEqn. omega: el DES
     div(phi,k)      bounded Gauss limitedLinear 1;
     div(phi,omega)  bounded Gauss limitedLinear 1;
     div((nuEff*dev2(T(grad(U))))) Gauss linear;

@@ -8,7 +8,7 @@ FoamFile
 
 dimensions      [0 1 -1 0 0 0 0];
 
-// Uniforme. perturbar.py lo cambia por un perfil con vetas y ruido: sin eso, el LES puede quedarse laminar.
+// Uniforme. perturbar.py lo cambia por un perfil con vetas y remolinos: sin eso, el LES puede quedarse laminar.
 internalField   uniform (0.1335 0 0);
 
 boundaryField

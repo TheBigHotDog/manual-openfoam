@@ -10,6 +10,7 @@ paso() { runApplication "$@" || { echo "FALLO en $*: mira su log"; exit 1; }; }
 
 paso blockMesh                                  # 1. hace la malla en constant/polyMesh
 paso checkMesh                                  # 2. la revisa
+grep -q "^Mesh OK" log.checkMesh || { echo "Malla mala: mira log.checkMesh"; exit 1; }
 paso foamRun                                    # 3. calcula
 
 touch termica-recinto.foam  # fichero vacío para abrir el caso con ParaView

@@ -1,4 +1,4 @@
-// PRESIÓN CINEMÁTICA, p/rho, en m²/s² (asi trabaja incompressibleFluid).
+// PRESIÓN CINEMÁTICA, p/rho, en m²/s² (así trabaja incompressibleFluid).
 // Para tener Pa se multiplica por la densidad: con aire, por 1,2 kg/m3.
 FoamFile
 {

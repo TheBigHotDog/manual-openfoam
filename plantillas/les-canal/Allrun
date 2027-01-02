@@ -15,6 +15,7 @@ fi
 
 paso blockMesh
 paso checkMesh
+grep -q "^Mesh OK" log.checkMesh || { echo "Malla mala: mira log.checkMesh"; exit 1; }
 paso foamPostProcess -func writeCellCentres -time 0     # escribe 0/C (centros) para perturbar.py
 if ! grep -q nonuniform 0/U; then
     python3 perturbar.py || exit 1

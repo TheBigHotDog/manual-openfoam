@@ -76,9 +76,11 @@ function figura(id, pie, escala) {
   if (svg) f.firstChild.innerHTML = svg;
   return f;
 }
+/* las figuras se cambian antes de entrar en la página: si no, el navegador pide unos ficheros fig/… que no existen */
+function figs(n) { for (const i of n.querySelectorAll('img[src^="fig/"]')) { const p = i.parentElement, f = figura(i.getAttribute("src").slice(4), i.alt); if (p && p.tagName === "P" && p.childNodes.length === 1) p.replaceWith(f); else i.replaceWith(f); } }
 function prosa(md, base, mat) {
   const n = el("div", { class: "prosa" });
-  conMat = !!mat; try { n.innerHTML = DOMPurify.sanitize(marked.parse(md || "")); } finally { conMat = false; }
+  conMat = !!mat; try { const t = document.createElement("template"); t.innerHTML = DOMPurify.sanitize(marked.parse(md || "")); figs(t.content); n.append(t.content); } finally { conMat = false; }
   for (const x of n.querySelectorAll(".mat")) { const tex = decodeURIComponent(x.dataset.x); katex.render(tex, x, { output: "mathml", displayMode: x.classList.contains("mb"), throwOnError: false }); if (x.classList.contains("mb")) x.tabIndex = 0; }
   for (const p of n.querySelectorAll("pre")) p.replaceWith(codigo(p.textContent.replace(/\n$/, ""), p.dataset.l, p.dataset.t));
   for (const t of n.querySelectorAll("table")) { const c = el("div", { class: "tabla", tabindex: "0" }); t.replaceWith(c); c.append(t); }
@@ -89,7 +91,6 @@ function prosa(md, base, mat) {
     if (!p.textContent.trim() && !p.children.length) p.remove();
     b.replaceWith(el("div", { class: "nota " + m[1].toLowerCase() }, el("b", { text: NOTAS[m[1].toUpperCase()] }), ...b.childNodes));
   }
-  for (const i of n.querySelectorAll('img[src^="fig/"]')) { const p = i.parentElement, f = figura(i.getAttribute("src").slice(4), i.alt); if (p.tagName === "P" && p.childNodes.length === 1) p.replaceWith(f); else i.replaceWith(f); }
   if (base) { const vistos = new Set();
     for (const h of n.querySelectorAll("h2, h3")) {
       let s = slug(h.textContent) || "apartado"; while (vistos.has(s)) s += "-2"; vistos.add(s);
@@ -109,7 +110,7 @@ const llana = s => (s || "").replace(/\]\([^)]*\)/g, "").replace(/[\[`*]/g, "");
 const quieto = matchMedia("(prefers-reduced-motion: reduce)");
 function mueve(f) {                                       // cambios que se deslizan donde el navegador sabe hacerlo; si no, directos
   const foco = document.activeElement && document.activeElement.dataset.f, g = () => { f(); if (foco) { const n = document.querySelector(`[data-f="${CSS.escape(foco)}"]`); if (n) n.focus({ preventScroll: true }); } };
-  if (document.startViewTransition && !quieto.matches) document.startViewTransition(g); else g();
+  if (document.startViewTransition && !quieto.matches) { const t = document.startViewTransition(g); for (const p of [t.ready, t.finished]) p.catch(() => {}); } else g();
 }
 const bloque = (cl, n, tit, ...h) => el("section", { class: "bq " + cl }, tit && el("h2", {}, n && el("i", { text: n }), tit), ...h);
 const cabecera = (tit, que, ...h) => el("div", { class: "cabt" }, el("div", {}, h, el("h1", { text: tit })), que && el("p", { class: "res", text: que }));
@@ -158,7 +159,7 @@ function catalogo(cid) {                                   // a la izquierda, fi
   const caja = el("div", { class: "cat" }), cambia = f => mueve(() => { f(); pinta(); }), idf = f => `m-${cid}-${f.id.replace(/\W/g, "_")}`;
   const foto = f => f.foto ? figura(f.foto.img, f.foto.pie, f.foto.escala) : "";
   const compara = f => {                                   // tabla: el abierto y los que se han puesto a su lado
-    const sel = [f, ...E.con[f.id].map(i => por.get(i))], quita = x => el("button", { type: "button", class: "equis", "aria-label": "Quitar " + rot(x), text: "×", onclick: () => cambia(() => E.con[f.id] = E.con[f.id].filter(i => i !== x.id)) });
+    const sel = [f, ...E.con[f.id].map(i => por.get(i))], quita = x => el("button", { type: "button", class: "equis", "aria-label": "Quitar " + rot(x), text: "×", onclick: e => { e.target.dataset.f = "c-" + f.id; cambia(() => E.con[f.id] = E.con[f.id].filter(i => i !== x.id)); } });
     const fila = (t, g, cl) => sel.some(x => { const v = g(x); return v && v.length !== 0; }) && el("tr", { class: cl }, el("th", { scope: "row", text: t }), sel.map(x => el("td", {}, g(x))));
     return el("div", { class: "tabla", tabindex: "0" }, el("table", { class: "t n" + sel.length }, el("thead", {}, el("tr", {}, el("td"), sel.map((x, i) => el("th", { scope: "col" }, el("a", { href: `#/catalogo/${cid}/${x.id}`, text: rot(x) }), i > 0 && quita(x))))),
       el("tbody", {}, fila("En dibujo", x => x.dibujo ? figura(x.dibujo.img, x.dibujo.pie) : "", "fot"), fila("Cómo se ve", foto, "fot"), fila("Qué hace", x => enLinea(x.como || x.que)), fila("Para qué sirve", x => enLinea(x.usar)), fila("Cuándo no", x => enLinea(x.evitar)),
@@ -515,7 +516,7 @@ function conSugerencias(caja, sal, max) {                  // resultados según 
   for (const n of [caja, sal]) n.addEventListener("keydown", e => {
     if (e.key === "ArrowDown") mueveFoco(1, e); else if (e.key === "ArrowUp") mueveFoco(-1, e);
     else if (e.key === "Escape") { sal.replaceChildren(); caja.value = ""; caja.focus(); }
-    else if (e.key === "Enter" && n === caja && caja.value.trim()) { e.preventDefault(); location.hash = "#/buscar/" + encodeURIComponent(caja.value.trim()); }
+    else if (e.key === "Enter" && n === caja && caja.value.trim()) { e.preventDefault(); clearTimeout(espera); sal.replaceChildren(); location.hash = "#/buscar/" + encodeURIComponent(caja.value.trim()); }
   });
   sal.addEventListener("click", e => { if (e.target.closest("a")) { sal.replaceChildren(); caja.value = ""; } });
 }
@@ -526,6 +527,11 @@ function buscar(q) {
     r.length > 0 && el("section", { class: "bq rs" }, r.slice(0, 50).map(([e]) => { const ks = pal.map(p => e.lx.indexOf(p)).filter(i => i >= 0), ini = ks.length ? Math.max(0, Math.min(...ks) - 60) : 0;
       return el("a", { class: "res1", href: e.h }, el("i", { text: e.tipo }), el("span", {}, el("b", {}, marca(e.t, pal)), el("small", {}, ini ? "…" : "", marca(e.x.slice(ini, ini + 180), pal), "…"))); })));
 }
+
+/* ---- al imprimir, los apartados cerrados se abren; después quedan como estaban */
+{ let abiertos = [];
+  addEventListener("beforeprint", () => { abiertos = [...document.querySelectorAll("details:not([open])")]; for (const d of abiertos) d.open = true; });
+  addEventListener("afterprint", () => { for (const d of abiertos) d.open = false; abiertos = []; }); }
 
 /* ---- marco */
 $("temas").append(...TEMAS.map((t, i) => el("a", { href: "#/tema/" + t.id, "data-t": t.id }, i ? el("i", { text: String(i).padStart(2, "0") }) : null, t.titulo)));

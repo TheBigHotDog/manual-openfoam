@@ -8,6 +8,7 @@ paso() { runApplication "$@" || { echo "FALLO en: $* (mira su log)"; exit 1; }; 
 
 [ -f log.blockMesh ] || paso blockMesh
 [ -f log.checkMesh ] || paso checkMesh
+grep -q "^Mesh OK" log.checkMesh || { echo "Malla mala: mira log.checkMesh"; exit 1; }
 
 E=caso_estacionario
 [ -d "$E" ] && { echo "ya existe $E: ejecuta ./Allclean para empezar de cero"; exit 1; }

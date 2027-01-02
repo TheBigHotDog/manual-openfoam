@@ -11,6 +11,6 @@ simulationType  RAS;            // se calcula el flujo medio y la turbulencia se
 RAS
 {
     model           kOmegaSST;  // dos ecuaciones (k y omega); el habitual si hay separación
-    turbulence      on;         // off lo dejaria sin resolver k y omega
+    turbulence      on;         // off lo dejaría sin resolver k y omega
     printCoeffs     on;         // escribe en el log las constantes del modelo
 }
