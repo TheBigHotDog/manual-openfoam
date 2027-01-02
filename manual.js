@@ -232,7 +232,7 @@ function casoEntero(cid, f) {
 /* ---- un modelo por dentro, seguido y siempre en el mismo orden: qué es, cómo se monta, a favor y en contra, y si falla. Lo usan la lista y la ficha */
 const YA_HECHO = /^(Copia la plantilla|Quita (k y omega )?de `fv|Borra `0\/k|Es el mismo caso|Añade `div\(nonl|La plantilla \[|Crea `0\/kt)/;    // pasos que el caso entero ya trae dados
 function montaje(cid, f, E, arriba) {
-  const ce = casoEntero(cid, f), k = f.configurar || [], coef = k.filter(x => /^Coef/.test(x.titulo)).map(x => ({ ...x, titulo: "Coeficientes", marca: "opcional" }));
+  const ce = casoEntero(cid, f), k = f.configurar || [], coef = k.filter(x => /^Coef/.test(x.titulo)).map(x => ({ ...x, titulo: "Coeficientes", marca: "opcional" })).concat(k.filter(x => /\(CHT/.test(x.titulo)).map(x => ({ ...x, titulo: "CHT: " + x.titulo.replace(/ \(.*/, ""), marca: "con un fluido al lado" })));    // lo que no sale en el caso entero
   if (ce && ce.resto.length) ce.resto[0].antes = el("h3", { text: "El resto del caso, igual" });
   const xs = ce ? [...ce.suyos, ...coef, ...ce.resto] : k, e = xs.findIndex(x => nomFich(x.titulo) === E.fich), pasos = (f.pasos || []).filter(x => !ce || !YA_HECHO.test(x));
   const base = ce && el("a", { href: "#/plantillas/" + ce.x.base, text: ce.x.base });
